@@ -475,6 +475,11 @@ small.eyebrowless{font-size:13px;font-weight:600}
 @media (prefers-reduced-motion: reduce){.stile,.switch,.switch::after{transition:none}}
 .profnote{background:#F5F6FD}
 .subj .ic .icon{width:22px;height:22px}
+/* phones: the Start button stays visible just above the bottom bar, so there's no need to scroll to it */
+@media (max-width:760px){
+  .testside #go{position:fixed;left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));width:auto;z-index:35}
+  .testgrid{padding-bottom:84px}
+}
 </style>
 </head>
 <body>
