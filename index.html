@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-J+CW7BTbXKJY6UMNwfyX+OFRoX3YqPNjs1IlpI1YD9s='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NL92YI9rbI73OlfTVlkDVD025++AkToGWQO0zF9AUxE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11+ Practice Tests</title>
 <meta name="claude:search" content="An interactive 11 plus practice test app for children preparing for UK grammar school entrance exams. Pick subjects and how many questions, take a randomly generated multiple-choice test in GL Assessment and Quest style, then hand it in to see each answer marked right or wrong with a worked explanation. Covers maths, English, verbal reasoning and non-verbal reasoning, with an optional exam-pace timer and score history.">
@@ -259,17 +259,11 @@ header.top h1{font-weight:800}
 .mtext{flex:1;font-weight:500}
 .mcount{font-size:14px;color:var(--muted)}
 .mission.done .mcount{color:var(--good);font-weight:700}
-.subjgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.subjtile{background:color-mix(in srgb,var(--c) 82%,#000);color:#fff;border:none;border-radius:16px;padding:14px;text-align:left;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 55%,#000)}
-.subjtile b{display:block;font-size:17px}
-.subjtile small{color:#fff;opacity:.92;font-size:13px}
 .wd.done span{background:#FFE7D6;border-color:#FF8A4C;color:#D9530F}
 .wd span .icon{width:18px;height:18px}
 .wd.today span{border-color:var(--violet)}
 /* tabs */
 .tabbar .icon{width:22px;height:22px}
-.tabbar button.on{background:var(--violet);border-color:var(--violet)}
-@media (max-width:760px){.tabbar button.on{background:none;color:var(--violet)}}
 .modecard .mic{color:var(--violet)}
 .modecard .mic .icon,.go .icon{width:26px;height:26px}
 .go{display:grid;place-items:center}
@@ -318,6 +312,21 @@ header.top h1{font-weight:800}
 .progress>div{background:var(--violet)}
 @media (max-width:600px){.hud{margin:-14px -12px 14px}}
 @media (prefers-reduced-motion: reduce){.dock.good,.dock.bad{animation:none}.btn{transition:none}}
+/* subject colour (set on each icon and label as --sc) */
+.subj .ic,.pill{background:var(--sc,#6D4CF5);color:#fff}
+/* tab colours: each tab has its own colour, used for its icon and when it is open */
+.tabbar [data-tab=home]{--tc:#6D4CF5}
+.tabbar [data-tab=practice]{--tc:#1E9E6A}
+.tabbar [data-tab=test]{--tc:#E0641F}
+.tabbar [data-tab=profile]{--tc:#2B7BE4}
+.tabbar button .icon{color:var(--tc)}
+.tabbar button.on{background:var(--tc);border-color:var(--tc);color:#fff}
+.tabbar button.on .icon{color:#fff}
+@media (max-width:760px){
+  .tabbar button.on{background:none;color:var(--tc)}
+  .tabbar button .icon{width:44px;height:28px;padding:3px 11px;border-radius:999px;box-sizing:border-box}
+  .tabbar button.on .icon{background:var(--tc);color:#fff}
+}
 </style>
 </head>
 <body>
@@ -2823,7 +2832,7 @@ const S = {
   test: null, cur: 0, answers: {}, flags: {}, endAt: 0, tick: null, results: null, filter: 'all'
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const subjPill = s => knownSubject(s) ? `<span class="pill" style="background:${SUBJECTS[s].color}">${SUBJECTS[s].short}</span>` : '';
+const subjPill = s => knownSubject(s) ? `<span class="pill" style="--sc:${SUBJECTS[s].color}">${SUBJECTS[s].short}</span>` : '';
 const saveSettings = () => store.set('settings', S.settings);
 const testOpts = () => ({ board: profile(S.settings.profile).board, level: S.settings.level });
 
@@ -2888,13 +2897,10 @@ const TAB_VIEWS = {
       ${weekStrip(f)}
       <button class="btn play big wide" id="practise">Play daily practice</button>
       ${due ? `<button class="btn wide" id="fix" style="margin-top:12px">${ICONS.repeat} Fix my mistakes: ${due} topic${due === 1 ? '' : 's'} due</button>` : ''}
-      <h2 class="secth">Your subjects</h2>
-      <div class="subjgrid">${Object.entries(SUBJECTS).map(([k, v]) => { const st = subjectStats(k); return `<button class="subjtile" data-pick="${k}" style="--c:${v.color}"><b>${v.name}</b><small>Level ${st.level} · ${st.toNext} to level ${st.level + 1}</small></button>`; }).join('')}</div>
       ${S.settings.name ? '' : '<div class="card"><h2>Who is practising?</h2><p class="hint" style="margin-top:0">Add your name in the <b>Profile</b> tab so the app can greet you.</p><button class="btn" id="toprofile">Go to Profile</button></div>'}`;
     },
     wire: () => {
       on('practise', () => startPractice('daily')); on('fix', () => startPractice('mistakes')); on('toprofile', () => home('profile'));
-      $app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => topicPicker(b.dataset.pick));
     }
   },
 
@@ -2905,9 +2911,9 @@ const TAB_VIEWS = {
     html: () => {
       const due = dueTopics().length;
       return `<button class="card modecard" id="m-daily"><span class="mic">${ICONS.practice}</span><span><b>Daily practice</b><small>${PRACTICE_SIZE} mixed questions from your subjects, plus any mistakes due for review</small></span><span class="go">${ICONS.arrow}</span></button>
-      <button class="card modecard ${due ? '' : 'quiet'}" id="m-fix"><span class="mic">${ICONS.repeat}</span><span><b>Fix my mistakes</b><small>${due ? `${due} topic${due === 1 ? '' : 's'} you got wrong before ${due === 1 ? 'is' : 'are'} due for another go` : 'Nothing due right now. Topics you get wrong will appear here.'}</small></span><span class="go">→</span></button>
+      <button class="card modecard ${due ? '' : 'quiet'}" id="m-fix"><span class="mic">${ICONS.repeat}</span><span><b>Fix my mistakes</b><small>${due ? `${due} topic${due === 1 ? '' : 's'} you got wrong before ${due === 1 ? 'is' : 'are'} due for another go` : 'Nothing due right now. Topics you get wrong will appear here.'}</small></span><span class="go">${ICONS.arrow}</span></button>
       <h2 class="secth">Practise one subject</h2>
-      <div class="subjects two">${Object.entries(SUBJECTS).map(([k, v]) => { const st = subjectStats(k); return `<button class="subj" data-one="${k}"><span class="ic" style="background:${v.color}">${v.icon}</span><span><b>${v.name}</b><small>Level ${st.level} · ${SYLLABUS[k].length} topics to choose from</small></span><span class="go">${ICONS.arrow}</span></button>`; }).join('')}</div>`;
+      <div class="subjects two">${Object.entries(SUBJECTS).map(([k, v]) => { const st = subjectStats(k); return `<button class="subj" data-one="${k}"><span class="ic" style="--sc:${v.color}">${v.icon}</span><span><b>${v.name}</b><small>Level ${st.level} · ${SYLLABUS[k].length} topics to choose from</small></span><span class="go">${ICONS.arrow}</span></button>`; }).join('')}</div>`;
     },
     wire: () => {
       on('m-daily', () => startPractice('daily'));
@@ -2928,7 +2934,7 @@ const TAB_VIEWS = {
         <div class="row">${counts.map(c => `<button class="chip ${st.count === c ? 'on' : ''}" data-count="${c}">${c}</button>`).join('')}
           <span style="margin-left:6px;color:var(--muted)">or</span><input type="number" id="cnt" min="1" max="80" value="${st.count}" style="width:90px"></div>
         <h2 style="margin-top:18px">Subjects</h2>
-        <div class="subjects">${Object.entries(SUBJECTS).map(([k, v]) => `<button class="subj ${st.subjects.includes(k) ? '' : 'off'}" data-subj="${k}"><span class="ic" style="background:${v.color}">${v.icon}</span><span><b>${v.name}</b><small>${QB[k].filter(g => st.level === 'stretch' || !g.stretch).length} question types</small></span><span class="tick">✓</span></button>`).join('')}</div>
+        <div class="subjects">${Object.entries(SUBJECTS).map(([k, v]) => `<button class="subj ${st.subjects.includes(k) ? '' : 'off'}" data-subj="${k}"><span class="ic" style="--sc:${v.color}">${v.icon}</span><span><b>${v.name}</b><small>${QB[k].filter(g => st.level === 'stretch' || !g.stretch).length} question types</small></span><span class="tick">✓</span></button>`).join('')}</div>
         <h2 style="margin-top:18px">Timer</h2>
         <div class="row"><button class="chip ${!st.timer ? 'on' : ''}" data-timer="0">No timer</button><button class="chip ${st.timer ? 'on' : ''}" data-timer="1">Exam pace (${prof.secBy ? Object.entries(prof.secBy).map(([k, v]) => `${SUBJECTS[k].short} ${v}s`).join(', ') : prof.sec + ' seconds'} per question)</button></div>
         <div class="hint">When time runs out, the test is handed in automatically.</div>
