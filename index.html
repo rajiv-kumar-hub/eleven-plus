@@ -2,13 +2,13 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NL92YI9rbI73OlfTVlkDVD025++AkToGWQO0zF9AUxE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qQonKjLh4P66c5vCDVEzgzQMug99bnB2xgtB9RRNftw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11+ Practice Tests</title>
 <meta name="claude:search" content="An interactive 11 plus practice test app for children preparing for UK grammar school entrance exams. Pick subjects and how many questions, take a randomly generated multiple-choice test in GL Assessment and Quest style, then hand it in to see each answer marked right or wrong with a worked explanation. Covers maths, English, verbal reasoning and non-verbal reasoning, with an optional exam-pace timer and score history.">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#262361">
+<meta name="theme-color" content="#1E1A5C">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -211,122 +211,270 @@ input:focus{outline:none;border-color:var(--brand)}
 .toast.out{opacity:0}
 @media (max-width:560px){header.top{flex-wrap:wrap}header.top>div:nth-child(2){flex:1 1 200px;min-width:0}.installslot{margin-left:0;width:100%}.iostip{max-width:none;text-align:center}.today .stats{grid-template-columns:repeat(3,1fr);gap:8px}.stat{flex-direction:column;text-align:center;gap:4px;padding:10px 6px}.stat b{font-size:18px}.goalring{width:70px;height:70px}}
 @media (prefers-reduced-motion: reduce){.flame.lit,.feedback,.big-emoji,.toast{animation:none}}
-/* ===== ARCADE THEME (option C) ===== */
-:root{--ink:#262361;--muted:#55528C;--line:#E2E0F5;--bg:#F1F0FB;--card:#fff;--brand:#262361;--accent:#FFC23D;--violet:#6D4CF5;--violetdk:#4429BF;--mint:#5EE0A8;--mintdk:#2FB37E;--good:#0B7A4E;--bad:#C62828;--goodbg:#E3F9EE;--badbg:#FDEAEA;--r:18px}
-body{font-family:'Rubik',system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+/* ===== SOFT INDIGO THEME =====
+   Palette: indigo #4F46E5 (main), purple #7C3AED (accent), lavender #EEF2FF (background),
+   slate #475569 (text), teal #10B981 (right), amber #F59E0B (streaks, stars), rose #F43F5E (wrong) */
+:root{--ink:#1E1B4B;--text:#475569;--muted:#64748B;--line:#E2E5F5;--bg:#EEF2FF;--card:#fff;--brand:#4F46E5;--accent:#F59E0B;
+  --violet:#4F46E5;--violetdk:#4338CA;--purple:#7C3AED;--teal:#10B981;--tealdk:#047857;--amber:#F59E0B;--rose:#F43F5E;--rosedk:#BE123C;
+  --good:#047857;--bad:#BE123C;--goodbg:#ECFDF5;--badbg:#FFF1F2;--r:18px;
+  --soft:0 1px 2px rgba(30,27,75,.04),0 8px 24px rgba(79,70,229,.08);--grad:linear-gradient(90deg,#4F46E5,#7C3AED)}
+body{font-family:'Rubik',system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);
+  background:radial-gradient(900px 420px at -10% -5%,#E0E4FF 0,transparent 60%),radial-gradient(800px 520px at 110% 25%,#EAE4FF 0,transparent 60%),var(--bg);background-attachment:fixed}
 header.top h1{font-weight:800}
-.logo{background:var(--brand);color:var(--accent);font-family:'Bungee','Rubik',sans-serif;font-weight:400}
-.card,.qcard{border:none;box-shadow:0 4px 0 var(--line)}
-.btn{background:#fff;color:var(--ink);box-shadow:0 4px 0 #D8D5F2;transition:transform .06s,box-shadow .06s}
-.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #D8D5F2}
-.btn.primary,.btn.play{background:var(--violet);color:#fff;box-shadow:0 6px 0 var(--violetdk);font-weight:800}
-.btn.play.green{background:var(--mint);color:#0B4D33;box-shadow:0 6px 0 var(--mintdk)}
-.btn.play.red{background:#E64848;color:#fff;box-shadow:0 6px 0 #A82C2C}
-.btn.accent{background:var(--accent);color:#3d2a00;box-shadow:0 5px 0 #C9931A}
-.btn.ghost{border:none}
+header.top p{color:var(--muted)}
+.logo{background:var(--grad);color:#fff;font-weight:800}
+.card,.qcard{border:1px solid rgba(255,255,255,.7);box-shadow:var(--soft)}
+.card h2{color:var(--ink)}
+.hint{color:var(--muted)}
+/* buttons */
+.btn{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 2px rgba(30,27,75,.06);transition:transform .08s,box-shadow .12s}
+.btn:hover:not(:disabled){box-shadow:0 4px 12px rgba(79,70,229,.12)}
+.btn:active:not(:disabled){transform:translateY(1px)}
 .btn .icon{width:20px;height:20px;vertical-align:-4px}
+.btn.primary,.btn.play{background:var(--grad);color:#fff;border:none;border-radius:999px;font-weight:700;box-shadow:0 8px 20px rgba(79,70,229,.28)}
+.btn.play .icon{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+.btn.play.green{background:var(--teal);box-shadow:0 8px 20px rgba(16,185,129,.28)}
+.btn.play.red{background:var(--rose);box-shadow:0 8px 20px rgba(244,63,94,.26)}
+.btn.accent{background:var(--amber);color:#3d2a00;border:none;box-shadow:0 6px 16px rgba(245,158,11,.28)}
+.btn.ghost{background:transparent;border:1px solid var(--line);box-shadow:none}
 .chip{border-color:var(--line)}
-.chip.on{background:var(--violet);border-color:var(--violet)}
-.subj{border:none;box-shadow:0 4px 0 var(--line)}
-.subj:not(.off) .tick{background:var(--good);border-color:var(--good)}
-.iconbtn{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}
+.chip.on{background:var(--brand);border-color:var(--brand)}
+.subj{border:1px solid rgba(255,255,255,.7);box-shadow:var(--soft)}
+.subj:not(.off) .tick{background:var(--teal);border-color:var(--teal)}
+.subj .ic,.pill{background:var(--sc,#4F46E5);color:#fff}
+.iconbtn{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none;border-radius:12px}
 .iconbtn .icon{width:22px;height:22px}
-/* HUD on the Home tab */
-.hud{background:var(--brand);color:#fff;border-radius:0 0 26px 26px;margin:-20px -18px 14px;padding:24px 20px 20px}
+/* top panel on Home: deep indigo with a purple glow, like the reference mock-up */
+.hud{background:radial-gradient(420px 200px at 88% -10%,rgba(124,58,237,.55),transparent 70%),radial-gradient(380px 220px at 0% 110%,rgba(67,56,202,.45),transparent 70%),linear-gradient(135deg,#1E1A5C 0%,#28237A 45%,#3730A3 100%);color:#fff;border-radius:0 0 28px 28px;margin:-20px -18px 16px;padding:26px 22px 22px;box-shadow:0 14px 32px rgba(30,26,92,.30)}
 .hudtop{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .installslot:empty{display:none}
-.hex{width:62px;height:68px;background:var(--accent);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;font-family:'Bungee','Rubik',sans-serif;font-size:26px;color:var(--brand);flex:none}
+.hex{width:62px;height:68px;background:linear-gradient(160deg,#FCD34D,#F59E0B);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;font-family:'Bungee','Rubik',sans-serif;font-size:26px;color:#1E1A5C;flex:none}
 .hex.big{width:96px;height:106px;font-size:40px;margin:0 auto 8px}
 .hudname{flex:1 1 180px;min-width:0}
-.hudname h1{margin:0;font-size:21px;font-weight:800;line-height:1.2}
-.hudname p{margin:0 0 6px;font-size:13px;color:#D3D0F5}
-.xpbar{height:12px;border-radius:999px;background:#3F3B8A;overflow:hidden}
-.xpbar>div{height:100%;background:var(--accent);border-radius:999px}
-.hudstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.hudstats>div{background:#3F3B8A;border-radius:14px;padding:10px 6px;text-align:center}
-.hudstats small{color:#E1DFFA;font-size:12px;line-height:1.2;display:block}
-.n{display:block;font-family:'Bungee','Rubik',sans-serif;font-size:24px;font-weight:400;line-height:1.2}
-.n.orange{color:#FF9A62}.n.green{color:var(--mint)}.n.gold{color:var(--accent)}
-.hud .installslot .btn{box-shadow:0 4px 0 #C9931A}
+.hudname h1{margin:0;font-size:22px;font-weight:700;line-height:1.2}
+.hudname p{margin:0 0 6px;font-size:13px;color:#C7C9F5}
+.xpbar{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.xpbar>div{height:100%;background:linear-gradient(90deg,#FCD34D,#F59E0B);border-radius:999px}
+.hudstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+/* icon on the left; an empty column of the same width on the right keeps the number in the middle of the tile */
+.hudstats>div{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;text-align:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px 16px;min-width:0}
+.hudstats>div::after{content:""}
+.hudstats small{color:#C7C9F5;font-size:13px;line-height:1.2;display:block}
+.sicon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}
+.sicon .icon{width:22px;height:22px}
+.sicon.orange{background:#F43F5E}.sicon.green{background:#10B981}.sicon.gold{background:#F59E0B}
+.n{display:block;font-size:28px;font-weight:700;line-height:1.1;color:#fff}
+.hud .installslot .btn{background:#FFC23D;color:#3d2a00;border:none;box-shadow:0 4px 0 #C9931A}
 .hud .iostip{color:var(--ink)}
-/* missions, subjects, week */
-.missions{padding:4px 16px}
-.mission{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #ECEAF8}
+@media (max-width:600px){.hud{margin:-14px -12px 14px;padding:22px 16px 18px}.hudstats{gap:6px}.hudstats>div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px}.hudstats>div::after{display:none}.sicon{width:32px;height:32px;border-radius:9px}.sicon .icon{width:18px;height:18px}.n{font-size:23px}}
+.modecard .mic{color:var(--brand);background:#EEF0FF}
+.modecard .mic .icon,.go .icon{width:24px;height:24px}
+.modecard:hover,.subj:hover{border-color:#C7CBF5}
+.go{display:grid;place-items:center;color:#94A3B8}
+/* missions and week */
+.missions{padding:18px 20px 6px}
+.mhead{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 4px!important}
+.mtarget{color:var(--rose);display:grid}
+.mtarget .icon{width:20px;height:20px}
+.mission{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #EEF0F8}
 .mission:last-child{border-bottom:none}
-.mbox{width:28px;height:28px;border-radius:8px;border:2px solid #C9C6F2;display:grid;place-items:center;flex:none}
-.mbox .icon{width:16px;height:16px}
-.mission.done .mbox{background:var(--mint);border-color:var(--mint);color:#0B4D33}
-.mtext{flex:1;font-weight:500}
-.mcount{font-size:14px;color:var(--muted)}
+.mbox{width:24px;height:24px;border-radius:7px;border:2px solid #CBD2E6;display:grid;place-items:center;flex:none}
+.mbox .icon{width:15px;height:15px}
+.mission.done .mbox{background:var(--teal);border-color:var(--teal);color:#fff}
+.mtext{flex:1;font-weight:500;color:var(--ink)}
+.mcount{font-size:14px;color:var(--text)}
 .mission.done .mcount{color:var(--good);font-weight:700}
-.wd.done span{background:#FFE7D6;border-color:#FF8A4C;color:#D9530F}
+.wd{color:var(--muted)}
+.wd span{border:2px solid #D9DDF0;background:#fff}
+.wd.done span{background:#FFF7E6;border-color:#FBBF24;color:#D97706}
 .wd span .icon{width:18px;height:18px}
-.wd.today span{border-color:var(--violet)}
-/* tabs */
-.tabbar .icon{width:22px;height:22px}
-.modecard .mic{color:var(--violet)}
-.modecard .mic .icon,.go .icon{width:26px;height:26px}
-.go{display:grid;place-items:center}
+.wd.today span{border-color:var(--brand);border-width:2.5px}
+/* Who is practising? */
+.namecard{position:relative;display:flex;align-items:center;gap:14px;margin-top:28px;background:linear-gradient(100deg,#E0E7FF 0%,#DBEAFE 100%);border:1px solid #C7D2FE;overflow:hidden}
+.ninfo{color:var(--brand);align-self:flex-start;display:grid;margin-top:2px}
+.ninfo .icon{width:22px;height:22px}
+.ntext{flex:1;min-width:0}
+.namecard h2{margin:0 0 4px!important;color:var(--ink)}
+.namecard p{margin:0 0 12px;color:var(--text);font-size:15px}
+.card.namecard .btn{background:#fff;color:var(--ink);border:none;border-radius:999px;padding:8px 16px;font-size:15px;box-shadow:0 2px 6px rgba(79,70,229,.15)}
+.card.namecard .btn .icon{width:16px;height:16px;vertical-align:-3px;color:var(--brand)}
+.namepic{width:120px;height:84px;flex:none}
+@media (max-width:480px){.namepic{width:78px;height:56px;align-self:flex-end}}
 /* topic picker */
-.topic{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:none;border-radius:16px;padding:16px;margin-bottom:12px;text-align:left;box-shadow:0 4px 0 var(--line);color:var(--ink);font:inherit;cursor:pointer}
-.topic:hover{box-shadow:0 4px 0 var(--violet)}
+.topic{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:1px solid rgba(255,255,255,.7);border-radius:16px;padding:16px;margin-bottom:10px;text-align:left;box-shadow:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
+.topic:hover{border-color:#C7CBF5}
 .tmain{flex:1;min-width:0}
 .tmain b{display:block;font-size:17px}
 .tmain small{display:block;color:var(--muted);font-size:14px}
-.tstats{display:block;font-size:13px;margin-top:6px}
-.tbar{display:block;height:8px;background:#ECEAF8;border-radius:99px;margin-top:6px;overflow:hidden}
-.tbar>span{display:block;height:100%;background:var(--mintdk)}
-.tbadge{font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;flex:none}
-.tbadge.new{background:#F1F0FB;color:var(--muted)}
-.tbadge.strong{background:#D9F7E9;color:#0B6B45}
-.tbadge.good{background:#FFF1CC;color:#7A5100}
-.tbadge.learn{background:#FFE6DC;color:#A13B0E}
-.topic.mixed{background:var(--brand);color:#fff;box-shadow:0 4px 0 #14123A}
-.topic.mixed small{color:#D3D0F5}
+.tstats{display:block;font-size:13px;margin-top:6px;color:var(--text)}
+.tbar{display:block;height:6px;background:#EEF0F8;border-radius:99px;margin-top:6px;overflow:hidden}
+.tbar>span{display:block;height:100%;background:var(--teal)}
+.tbadge{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none}
+.tbadge.new{background:#EEF0F8;color:var(--muted)}
+.tbadge.strong{background:#D1FAE5;color:#047857}
+.tbadge.good{background:#FEF3C7;color:#92400E}
+.tbadge.learn{background:#FFE4E6;color:#BE123C}
+.topic.mixed{background:linear-gradient(100deg,#E0E7FF,#EDE9FE);border-color:#C7D2FE}
+.topic.mixed .go{color:var(--brand)}
 /* practice question screen */
-.pbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5;margin-bottom:6px}
+.pbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);padding:10px 0;z-index:5;margin-bottom:6px}
 .segs{flex:1;display:grid;gap:4px}
-.segs span{height:12px;border-radius:4px;background:#DAD8F2}
-.segs .ok{background:var(--mint)}.segs .no{background:#FF8C8C}.segs .now{background:var(--violet)}
-.combo{font-family:'Bungee','Rubik',sans-serif;color:#E0641F;font-size:17px;min-width:40px;text-align:right}
-.xpnow{border:none;box-shadow:0 3px 0 var(--line)}
+.segs span{height:10px;border-radius:99px;background:#DDE1F2}
+.segs .ok{background:var(--teal)}.segs .no{background:var(--rose)}.segs .now{background:var(--brand)}
+.combo{font-weight:800;color:#D97706;font-size:17px;min-width:40px;text-align:right}
+.xpnow{border:none;box-shadow:var(--soft)}
 .practiceq{margin-bottom:260px}
-.dock{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -6px 20px rgba(38,35,97,.10);z-index:30;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -8px 24px rgba(30,27,75,.08);z-index:30;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
 .dock.good,.dock.bad{animation:pop .2s ease-out}
-.dock.good{background:#E3F9EE}.dock.bad{background:#FDEAEA}
+.dock.good{background:#ECFDF5}.dock.bad{background:#FFF1F2}
 .dockin{max-width:720px;margin:0 auto;max-height:56vh;overflow-y:auto}
 .dock .fbhead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:22px;margin-bottom:6px}
-.dock.good .fbhead{color:#0B6B45}.dock.bad .fbhead{color:#B42323}
+.dock.good .fbhead{color:var(--good)}.dock.bad .fbhead{color:var(--bad)}
 .fbans{font-weight:500}
-.fbexpl{font-size:15px;margin:6px 0 12px}
+.fbexpl{font-size:15px;margin:6px 0 12px;color:var(--text)}
 .fbnote{font-size:14px;color:var(--muted);margin-bottom:10px}
-.plus{background:var(--accent);color:#3d2a00}
-.opt{border:none;box-shadow:0 4px 0 #D8D5F2;border-radius:14px}
-.opt:hover{box-shadow:0 4px 0 #B9B4EE}
-.opt.sel{background:#EEEAFF;box-shadow:0 4px 0 var(--violet)}
-.opt.sel .let{background:var(--violet)}
-.opt.correct{background:#DDF8EC;box-shadow:0 4px 0 var(--mintdk)}
-.opt.correct .let{background:#138A5A}
-.opt.wrong{background:#FDE4E4;box-shadow:0 4px 0 #E07070}
+.plus{background:var(--amber);color:#3d2a00}
+.opt{border:1.5px solid var(--line);box-shadow:0 1px 2px rgba(30,27,75,.05);border-radius:14px}
+.opt:hover{border-color:#A5B4FC}
+.opt .let{background:#EEF0F8;color:var(--ink)}
+.opt.sel{background:#EEF0FF;border-color:var(--brand)}
+.opt.sel .let{background:var(--brand);color:#fff}
+.opt.correct{background:#ECFDF5;border-color:var(--teal)}
+.opt.correct .let{background:var(--teal);color:#fff}
+.opt.wrong{background:#FFF1F2;border-color:var(--rose)}
+.opt.wrong .let{background:var(--rose);color:#fff}
 .qnum{background:var(--brand)}
-.progress>div{background:var(--violet)}
-@media (max-width:600px){.hud{margin:-14px -12px 14px}}
+.progress>div{background:var(--grad)}
 @media (prefers-reduced-motion: reduce){.dock.good,.dock.bad{animation:none}.btn{transition:none}}
-/* subject colour (set on each icon and label as --sc) */
-.subj .ic,.pill{background:var(--sc,#6D4CF5);color:#fff}
-/* tab colours: each tab has its own colour, used for its icon and when it is open */
-.tabbar [data-tab=home]{--tc:#6D4CF5}
-.tabbar [data-tab=practice]{--tc:#1E9E6A}
-.tabbar [data-tab=test]{--tc:#E0641F}
-.tabbar [data-tab=profile]{--tc:#2B7BE4}
-.tabbar button .icon{color:var(--tc)}
-.tabbar button.on{background:var(--tc);border-color:var(--tc);color:#fff}
-.tabbar button.on .icon{color:#fff}
-@media (max-width:760px){
-  .tabbar button.on{background:none;color:var(--tc)}
-  .tabbar button .icon{width:44px;height:28px;padding:3px 11px;border-radius:999px;box-sizing:border-box}
+
+/* ===== OPTION D LAYOUT =====
+   One navigation, three looks: a sidebar on laptops (1100px and wider), an icon rail on tablets,
+   and a bottom bar on phones (760px and narrower). Each tab keeps its own colour (--tc). */
+.tabbar [data-tab=home]{--tc:#4F46E5}
+.tabbar [data-tab=practice]{--tc:#10B981}
+.tabbar [data-tab=test]{--tc:#F97316}
+.tabbar [data-tab=profile]{--tc:#3B82F6}
+.navlogo,.navme{display:none}
+.tabbar{position:fixed;z-index:40;display:flex;justify-content:flex-start;margin:0;background:#fff;border:none;backdrop-filter:none}
+.tabbar button{display:flex;align-items:center;border:none;background:none;box-shadow:none;color:#334155;font-weight:500;cursor:pointer}
+.tabbar .icon{color:var(--tc);flex:none}
+.tabbar button.on{font-weight:700;background:none;border:none}
+.tabbar button:focus-visible{outline:3px solid var(--tc);outline-offset:2px}
+.avatar{width:40px;height:40px;border-radius:50%;background:#C7D2FE;color:#312E81;display:grid;place-items:center;font-weight:800;flex:none}
+.navme>span:last-child{min-width:0}
+.navme b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navme small{display:block;font-size:12px;color:var(--muted)}
+.wrap:has(>.tabbar) header.top .logo{display:none}
+.wrap:has(>.tabbar) header.top h1{font-size:32px;letter-spacing:-.5px}
+.wrap:has(>.tabbar) header.top p{font-size:15px;color:var(--text)}
+@media (min-width:1100px){
+  .wrap:has(>.tabbar){margin-left:244px;max-width:1100px;padding:30px 40px 60px}
+  .tabbar{left:0;top:0;bottom:0;width:244px;flex-direction:column;gap:6px;padding:26px 18px;box-shadow:1px 0 0 var(--line)}
+  .navlogo{display:flex;align-items:center;gap:12px;margin:0 6px 28px}
+  .navlogo .logo{width:42px;height:42px;font-size:16px;border-radius:12px}
+  .navname b{display:block;font-size:18px;font-weight:800;line-height:1.2}
+  .navname small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+  .tabbar button{gap:12px;padding:12px 14px;border-radius:12px;font-size:16px;width:100%}
+  .tabbar .icon{width:22px;height:22px}
+  .tabbar button:hover:not(.on){background:#F5F6FD}
+  .tabbar button.on{background:var(--tc);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--tc) 30%,transparent)}
+  .tabbar [data-tab=home].on{background:var(--grad)}
+  .tabbar button.on .icon{color:#fff}
+  .navme{display:flex;margin-top:auto;align-items:center;gap:12px;background:var(--bg);border-radius:14px;padding:14px}
+}
+@media (min-width:761px) and (max-width:1099px){
+  .wrap:has(>.tabbar){margin-left:92px;max-width:none;padding:24px 26px 60px}
+  .tabbar{left:0;top:0;bottom:0;width:92px;flex-direction:column;align-items:center;gap:22px;padding-top:24px;box-shadow:1px 0 0 var(--line)}
+  .navlogo{display:block;margin-bottom:6px}.navname{display:none}
+  .navlogo .logo{width:44px;height:44px;font-size:16px;border-radius:12px}
+  .tabbar button{flex-direction:column;gap:4px;font-size:12px;padding:0;color:#475569}
+  .tabbar button .icon{width:52px;height:36px;padding:7px 15px;border-radius:999px;box-sizing:border-box}
+  .tabbar button.on{color:var(--tc)}
   .tabbar button.on .icon{background:var(--tc);color:#fff}
 }
+@media (max-width:760px){
+  .tabbar{left:0;right:0;bottom:0;top:auto;gap:0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--line),0 -6px 20px rgba(30,27,75,.06)}
+  .tabbar button{flex:1;flex-direction:column;gap:3px;font-size:11px;padding:2px 0;color:#64748B;border-radius:0}
+  .tabbar button .icon{width:50px;height:30px;padding:5px 15px;border-radius:999px;box-sizing:border-box}
+  .tabbar button.on{color:var(--tc)}
+  .tabbar button.on .icon{background:var(--tc);color:#fff}
+  .tabbody{padding-bottom:92px}
+}
+/* the top panel is a rounded card next to the sidebar or rail; full width at the top on phones */
+@media (min-width:761px){.hud{margin:0 0 22px;border-radius:24px}}
+
+/* Home: missions, this week, play, fix, carry on. Two columns on tablets and laptops, one on phones. */
+.homegrid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"miss" "week" "play" "fix" "cont" "name"}
+.homegrid .card{margin:0}
+.g-miss{grid-area:miss}.g-week{grid-area:week}.g-play{grid-area:play}.g-fix{grid-area:fix}.g-cont{grid-area:cont}.g-name{grid-area:name}
+.homegrid .btn.wide{max-width:none;margin:0}
+@media (min-width:761px){.homegrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"miss week" "play play" "fix cont" "name name"}}
+/* the two columns only matter on a laptop; on smaller screens their cards join the grid above */
+.hcol{display:contents}
+@media (min-width:1100px){.homegrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:none;align-items:start}.hcol{display:flex;flex-direction:column;gap:18px;min-width:0}.hcol>*{margin:0}}
+.weekcard h2{margin:0 0 2px!important}
+.weekcard .hint{margin:0 0 14px}
+.weekcard .week{margin:0;max-width:none}
+.linkcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding:18px 20px}
+.linkcard.quiet{cursor:default}
+.linkcard:hover:not(.quiet){border-color:#C7CBF5}
+.lic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;background:var(--sc);color:#fff}
+.lic.rose{background:#FFF1F2;color:var(--rose)}
+.lic .icon{width:22px;height:22px}
+.ltext{flex:1;min-width:0;display:block}
+.ltext b{display:block;font-size:16px;line-height:1.3}
+.ltext small{display:block;color:var(--muted);font-size:14px}
+.lrow{display:flex;align-items:center;gap:14px;margin-top:8px}
+small.eyebrowless{font-size:13px;font-weight:600}
+.linkcard .tbar{margin:6px 0 4px}
+.homegrid .namecard{margin-top:0}
+
+/* Test: Build a test. Subject tiles, options, and a summary with the Start button
+   (beside the options on a laptop, underneath on tablets and phones). */
+.testgrid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "side" "hist"}
+.testmain{grid-area:main;min-width:0}.testside{grid-area:side}.testhist{grid-area:hist}
+.testgrid>.card{margin:0}
+@media (min-width:1100px){.testgrid{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"main side" "hist side";align-items:start}.testside{position:sticky;top:24px}}
+.testmain .secth{margin-top:0}
+.stiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}
+@media (min-width:900px){.stiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.stile{position:relative;text-align:left;font:inherit;color:var(--ink);background:rgba(255,255,255,.55);border:2.5px solid transparent;border-radius:20px;padding:18px 16px;cursor:pointer;transition:border-color .12s,box-shadow .12s,background .12s}
+.stile:not(.on){color:#64748B}
+.stile.on{background:#fff;border-color:var(--sc);box-shadow:0 10px 24px color-mix(in srgb,var(--sc) 18%,transparent)}
+.sic{width:52px;height:52px;border-radius:16px;background:#CBD2E6;color:#fff;display:grid;place-items:center;margin-bottom:14px}
+.sic .icon{width:26px;height:26px}
+.stile.on .sic{background:var(--sc)}
+.stile b{display:block;font-size:17px;line-height:1.2;padding-right:28px}
+.stile small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.stick{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:50%;border:2px solid #CBD2E6;box-sizing:border-box;display:grid;place-items:center;color:#fff}
+.stile.on .stick{background:var(--sc);border-color:var(--sc)}
+.stick .icon{width:15px;height:15px}
+.stile:focus-visible,.switchrow:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.testopts{display:grid;gap:22px;margin:0}
+@media (min-width:900px){.testopts{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}}
+.testopts h2{margin:0 0 12px}
+.switchrow{display:flex;align-items:center;gap:14px;width:100%;background:none;border:none;border-bottom:1px solid #EEF0F8;padding:12px 0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.switchrow:last-child{border-bottom:none}
+.switchrow>span:first-child{flex:1}
+.switchrow b{display:block;font-size:16px;font-weight:600}
+.switchrow small{display:block;font-size:13px;color:var(--muted);line-height:1.35}
+.switch{width:48px;height:28px;border-radius:999px;background:#CBD2E6;position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+.switch.on{background:var(--brand)}.switch.on::after{left:23px}
+.testside{display:flex;flex-direction:column;gap:16px;padding:24px}
+.sidelabel{font-size:13px;font-weight:600;color:var(--muted)}
+.bign{display:flex;align-items:baseline;gap:8px}
+.bign b{font-size:54px;font-weight:800;line-height:1}
+.bign span{font-size:17px;color:var(--text)}
+.sidetime{display:flex;align-items:center;gap:8px;color:var(--text);font-size:15px}
+.sidetime .icon{width:18px;height:18px;color:#F97316}
+.sideprof{font-size:14px;color:var(--text);border-top:1px solid #EEF0F8;padding-top:14px}
+.linkbtn{background:none;border:none;padding:0;color:var(--brand);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
+.btn.start{background:linear-gradient(90deg,#F97316,#FB923C);color:#fff;border:none;border-radius:999px;width:100%;box-shadow:0 10px 22px rgba(249,115,22,.30)}
+.btn.start:disabled{opacity:.5;box-shadow:none;cursor:not-allowed}
+@media (prefers-reduced-motion: reduce){.stile,.switch,.switch::after{transition:none}}
+.profnote{background:#F5F6FD}
+.subj .ic .icon{width:22px;height:22px}
 </style>
 </head>
 <body>
@@ -2849,8 +2997,38 @@ const ICONS = {
   check: svgIcon('<path d="M5 12l5 5 9-10"/>'),
   back: svgIcon('<path d="M15 5l-7 7 7 7"/>'),
   arrow: svgIcon('<path d="M9 5l7 7-7 7"/>'),
-  repeat: svgIcon('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>')
+  repeat: svgIcon('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
+  calendar: svgIcon('<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  star: svgIcon('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+  target: svgIcon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'),
+  maths: svgIcon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>'),
+  english: svgIcon('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>'),
+  vr: svgIcon('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),
+  nvr: svgIcon('<rect x="3" y="13" width="8" height="8" rx="1"/><circle cx="17" cy="7" r="4"/><path d="M7 3l4 7H3z"/>'),
+  clock: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  info: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  play: '<svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>'
 };
+// A small drawing of a laptop with a star, for the "Who is practising?" card
+const LAPTOP_ART = `<svg class="namepic" viewBox="0 0 120 84" aria-hidden="true"><ellipse cx="62" cy="76" rx="50" ry="6" fill="#C7D2FE"/><rect x="26" y="8" width="66" height="48" rx="6" transform="rotate(-8 59 32)" fill="#4F46E5"/><rect x="32" y="14" width="54" height="36" rx="3" transform="rotate(-8 59 32)" fill="#312E81"/><path d="M14 64h92l-8 8H22z" fill="#6366F1"/><path d="M59 20l3.6 7.3 8 1.2-5.8 5.6 1.4 8L59 38.3l-7.2 3.8 1.4-8-5.8-5.6 8-1.2z" fill="#FBBF24"/><path d="M98 6l4-5M104 14l7-2M96 0v0" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+// Average seconds per question for this exam profile and these subjects (used for the time estimate).
+function testSeconds(prof, subjects) {
+  if (!prof.secBy || !subjects.length) return prof.sec;
+  let total = 0;
+  for (const s of subjects) total += prof.secBy[s] || prof.sec;
+  return total / subjects.length;
+}
+// The name and level shown at the bottom of the sidebar on a laptop.
+function navMe() {
+  const f = loadFun(), name = S.settings.name;
+  return `<div class="navme"><span class="avatar">${name ? esc(name[0].toUpperCase()) : '?'}</span><span><b>${name ? esc(name) : 'No name yet'}</b><small>Level ${levelOf(f.xp)} · ${liveStreak(f)}-day streak</small></span></div>`;
+}
+// "Good morning", "Good afternoon" or "Good evening", by the time on this device.
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
 
 // Show the tabbed screens. home() shows the last tab used; home('test') opens a given tab.
 function home(tab) {
@@ -2860,7 +3038,11 @@ function home(tab) {
   const view = TAB_VIEWS[S.tab];
   $app.innerHTML = `
   ${view.hero ? view.hero() : `<header class="top"><div class="logo">11+</div><div><h1>${view.title()}</h1><p>${view.sub()}</p></div><div id="installslot" class="installslot"></div></header>`}
-  <nav class="tabbar">${TABS.map(([id, label]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}">${ICONS[id]}<span>${label}</span></button>`).join('')}</nav>
+  <nav class="tabbar" aria-label="Main">
+    <div class="navlogo"><span class="logo">11+</span><span class="navname"><b>11+ Practice</b><small>${esc(profile(S.settings.profile).name.split(' (')[0])}</small></span></div>
+    ${TABS.map(([id, label]) => `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}">${ICONS[id]}<span>${label}</span></button>`).join('')}
+    ${navMe()}
+  </nav>
   <main class="tabbody">${view.html()}</main>`;
   $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { home(b.dataset.tab); window.scrollTo(0, 0); });
   view.wire();
@@ -2878,29 +3060,35 @@ const TAB_VIEWS = {
       return `<section class="hud">
         <div class="hudtop">
           <div class="hex" aria-label="Level ${lvl}">${lvl}</div>
-          <div class="hudname"><h1>${S.settings.name ? esc(S.settings.name) + ', level ' + lvl : 'Level ' + lvl}</h1>
-            <p>${XP_PER_LEVEL - into} XP to level ${lvl + 1}</p>
+          <div class="hudname"><h1>${greeting()}${S.settings.name ? ', ' + esc(S.settings.name) : ''}</h1>
+            <p>Level ${lvl} · ${XP_PER_LEVEL - into} XP to level ${lvl + 1}</p>
             <div class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${XP_PER_LEVEL}" aria-valuenow="${into}"><div style="width:${into / XP_PER_LEVEL * 100}%"></div></div></div>
           <div id="installslot" class="installslot"></div>
         </div>
         <div class="hudstats">
-          <div><b class="n orange">${streak}</b><small>day streak${doneToday ? ' ✓' : ''}</small></div>
-          <div><b class="n green">${todayXP(f)}</b><small>of ${f.goal} XP today</small></div>
-          <div><b class="n gold">${f.xp}</b><small>total XP</small></div>
+          <div><span class="sicon orange">${ICONS.calendar}</span><span><b class="n">${streak}</b><small>day streak${doneToday ? ' ✓' : ''}</small></span></div>
+          <div><span class="sicon green">${ICONS.practice}</span><span><b class="n">${todayXP(f)}</b><small>of ${f.goal} XP today</small></span></div>
+          <div><span class="sicon gold">${ICONS.star}</span><span><b class="n">${f.xp}</b><small>total XP</small></span></div>
         </div>
       </section>`;
     },
     html: () => {
-      const f = loadFun(), due = dueTopics().length, missions = todaysMissions();
-      return `<h2 class="secth">Today’s missions</h2>
-      <div class="card missions">${missions.map(m => `<div class="mission ${m.done ? 'done' : ''}"><span class="mbox">${m.done ? ICONS.check : ''}</span><span class="mtext">${m.text}</span><span class="mcount">${m.done ? 'Done' : m.have + ' / ' + m.need}</span></div>`).join('')}</div>
-      ${weekStrip(f)}
-      <button class="btn play big wide" id="practise">Play daily practice</button>
-      ${due ? `<button class="btn wide" id="fix" style="margin-top:12px">${ICONS.repeat} Fix my mistakes: ${due} topic${due === 1 ? '' : 's'} due</button>` : ''}
-      ${S.settings.name ? '' : '<div class="card"><h2>Who is practising?</h2><p class="hint" style="margin-top:0">Add your name in the <b>Profile</b> tab so the app can greet you.</p><button class="btn" id="toprofile">Go to Profile</button></div>'}`;
+      const f = loadFun(), due = dueTopics().length, missions = todaysMissions(), last = lastTopic();
+      return `<div class="homegrid"><div class="hcol">
+      <div class="card missions g-miss"><h2 class="mhead"><span class="mtarget">${ICONS.target}</span>Today’s missions</h2>${missions.map(m => `<div class="mission ${m.done ? 'done' : ''}"><span class="mbox">${m.done ? ICONS.check : ''}</span><span class="mtext">${m.text}</span><span class="mcount">${m.done ? 'Done' : m.have + ' / ' + m.need}</span></div>`).join('')}</div>
+      <button class="btn play big wide g-play" id="practise">${ICONS.play}Play daily practice</button>
+      ${S.settings.name ? '' : `<div class="card namecard g-name"><span class="ninfo">${ICONS.info}</span><div class="ntext"><h2>Who is practising?</h2><p>Add your name in the <b>Profile</b> tab so the app can greet you.</p><button class="btn" id="toprofile">Go to Profile ${ICONS.arrow}</button></div>${LAPTOP_ART}</div>`}
+      </div><div class="hcol">
+      <div class="card weekcard g-week"><h2>This week</h2><p class="hint">Best streak: ${Math.max(f.best || 0, liveStreak(f))} day${Math.max(f.best || 0, liveStreak(f)) === 1 ? '' : 's'}</p>${weekStrip(f)}</div>
+      ${due ? `<button class="card linkcard g-fix" id="fix"><span class="lic rose">${ICONS.repeat}</span><span class="ltext"><b>Fix my mistakes</b><small>${due} topic${due === 1 ? '' : 's'} due today</small></span><span class="go">${ICONS.arrow}</span></button>`
+            : `<div class="card linkcard quiet g-fix"><span class="lic rose">${ICONS.repeat}</span><span class="ltext"><b>Fix my mistakes</b><small>Nothing due. Topics you get wrong will come back here.</small></span></div>`}
+      ${last ? `<button class="card linkcard g-cont" id="cont-topic"><span class="ltext"><small class="eyebrowless">Pick up where you left off</small><span class="lrow"><span class="lic" style="--sc:${SUBJECTS[last.subject].color}">${ICONS[last.subject]}</span><span class="ltext"><b>${esc(last.area.name)}</b><span class="tbar"><span style="width:${last.pct}%"></span></span><small>${last.pct}% right · ${last.done} answered</small></span></span></span><span class="go">${ICONS.arrow}</span></button>` : ''}
+      </div></div>`;
     },
     wire: () => {
       on('practise', () => startPractice('daily')); on('fix', () => startPractice('mistakes')); on('toprofile', () => home('profile'));
+      const last = lastTopic();
+      if (last) on('cont-topic', () => startPractice('topic', last.subject, last.area.id));
     }
   },
 
@@ -2913,7 +3101,7 @@ const TAB_VIEWS = {
       return `<button class="card modecard" id="m-daily"><span class="mic">${ICONS.practice}</span><span><b>Daily practice</b><small>${PRACTICE_SIZE} mixed questions from your subjects, plus any mistakes due for review</small></span><span class="go">${ICONS.arrow}</span></button>
       <button class="card modecard ${due ? '' : 'quiet'}" id="m-fix"><span class="mic">${ICONS.repeat}</span><span><b>Fix my mistakes</b><small>${due ? `${due} topic${due === 1 ? '' : 's'} you got wrong before ${due === 1 ? 'is' : 'are'} due for another go` : 'Nothing due right now. Topics you get wrong will appear here.'}</small></span><span class="go">${ICONS.arrow}</span></button>
       <h2 class="secth">Practise one subject</h2>
-      <div class="subjects two">${Object.entries(SUBJECTS).map(([k, v]) => { const st = subjectStats(k); return `<button class="subj" data-one="${k}"><span class="ic" style="--sc:${v.color}">${v.icon}</span><span><b>${v.name}</b><small>Level ${st.level} · ${SYLLABUS[k].length} topics to choose from</small></span><span class="go">${ICONS.arrow}</span></button>`; }).join('')}</div>`;
+      <div class="subjects two">${Object.entries(SUBJECTS).map(([k, v]) => { const st = subjectStats(k); return `<button class="subj" data-one="${k}"><span class="ic" style="--sc:${v.color}">${ICONS[k]}</span><span><b>${v.name}</b><small>Level ${st.level} · ${SYLLABUS[k].length} topics to choose from</small></span><span class="go">${ICONS.arrow}</span></button>`; }).join('')}</div>`;
     },
     wire: () => {
       on('m-daily', () => startPractice('daily'));
@@ -2924,26 +3112,38 @@ const TAB_VIEWS = {
 
   /* ----- Test: exam-style, answers hidden until hand-in ----- */
   test: {
-    title: () => 'Test',
-    sub: () => 'Exam-style: answers stay hidden until you hand it in',
+    title: () => 'Build a test',
+    sub: () => 'Exam style: answers stay hidden until you hand it in.',
     html: () => {
       const st = S.settings, hist = cleanHistory(store.get('history', [])), prof = profile(st.profile), counts = [5, 10, 20, 40];
-      return `<div class="card examline"><span>Preparing for <b>${esc(prof.name.split(' (')[0])}</b> · ${st.level === 'stretch' ? 'Super-selective' : 'Standard'} level</span><button class="btn ghost small" id="change">Change</button></div>
-      <div class="card">
-        <h2>How many questions?</h2>
-        <div class="row">${counts.map(c => `<button class="chip ${st.count === c ? 'on' : ''}" data-count="${c}">${c}</button>`).join('')}
-          <span style="margin-left:6px;color:var(--muted)">or</span><input type="number" id="cnt" min="1" max="80" value="${st.count}" style="width:90px"></div>
-        <h2 style="margin-top:18px">Subjects</h2>
-        <div class="subjects">${Object.entries(SUBJECTS).map(([k, v]) => `<button class="subj ${st.subjects.includes(k) ? '' : 'off'}" data-subj="${k}"><span class="ic" style="--sc:${v.color}">${v.icon}</span><span><b>${v.name}</b><small>${QB[k].filter(g => st.level === 'stretch' || !g.stretch).length} question types</small></span><span class="tick">✓</span></button>`).join('')}</div>
-        <h2 style="margin-top:18px">Timer</h2>
-        <div class="row"><button class="chip ${!st.timer ? 'on' : ''}" data-timer="0">No timer</button><button class="chip ${st.timer ? 'on' : ''}" data-timer="1">Exam pace (${prof.secBy ? Object.entries(prof.secBy).map(([k, v]) => `${SUBJECTS[k].short} ${v}s`).join(', ') : prof.sec + ' seconds'} per question)</button></div>
-        <div class="hint">When time runs out, the test is handed in automatically.</div>
+      const n = st.count, mins = st.timer ? Math.max(1, Math.round(n * testSeconds(prof, st.subjects) / 60)) : 0;
+      return `<div class="testgrid">
+      <div class="testmain">
+        <h2 class="secth">Choose your subjects</h2>
+        <div class="stiles">${Object.entries(SUBJECTS).map(([k, v]) => { const on = st.subjects.includes(k); return `<button class="stile ${on ? 'on' : ''}" data-subj="${k}" aria-pressed="${on}" style="--sc:${v.color}"><span class="sic">${ICONS[k]}</span><b>${v.name}</b><small>${QB[k].filter(g => st.level === 'stretch' || !g.stretch).length} question types</small><span class="stick">${on ? ICONS.check : ''}</span></button>`; }).join('')}</div>
+        <div class="card testopts">
+          <div><h2>How many questions?</h2>
+            <div class="row">${counts.map(c => `<button class="chip ${st.count === c ? 'on' : ''}" data-count="${c}">${c}</button>`).join('')}</div>
+            <div class="row" style="margin-top:10px"><label for="cnt" class="hint" style="margin:0">or type a number</label><input type="number" id="cnt" min="1" max="80" value="${st.count}" style="width:90px"></div></div>
+          <div>
+            <button class="switchrow" data-timer="${st.timer ? 0 : 1}" role="switch" aria-checked="${st.timer}"><span><b>Exam timer</b><small>${prof.secBy ? Object.entries(prof.secBy).map(([k, v]) => `${SUBJECTS[k].short} ${v}s`).join(', ') : prof.sec + ' seconds'} per question. Hands in automatically when time runs out.</small></span><span class="switch ${st.timer ? 'on' : ''}"></span></button>
+            <button class="switchrow" data-level="${st.level === 'stretch' ? 'standard' : 'stretch'}" role="switch" aria-checked="${st.level === 'stretch'}"><span><b>Super-selective level</b><small>Harder maths, advanced vocabulary and word puzzles</small></span><span class="switch ${st.level === 'stretch' ? 'on' : ''}"></span></button>
+          </div>
+        </div>
       </div>
-      <div class="row" style="justify-content:center;margin:22px 0"><button class="btn primary big" id="go" ${st.subjects.length ? '' : 'disabled'}>Start test →</button></div>
-      ${hist.length ? `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Recent results</h2><button class="btn ghost small" id="clr">Clear</button></div>
+      <aside class="card testside">
+        <small class="sidelabel">Your test</small>
+        <div class="bign"><b>${n}</b><span>question${n === 1 ? '' : 's'}</span></div>
+        <div class="sidetime">${ICONS.clock}${st.timer ? `About ${mins} minute${mins === 1 ? '' : 's'}` : 'No timer'}</div>
+        <div class="row" style="gap:6px">${st.subjects.length ? st.subjects.map(subjPill).join('') : '<span class="hint" style="margin:0">Choose at least one subject</span>'}</div>
+        <div class="sideprof">Preparing for <b>${esc(prof.name.split(' (')[0])}</b>, ${st.level === 'stretch' ? 'super-selective' : 'standard'} level <button class="linkbtn" id="change">Change</button></div>
+        <button class="btn start big" id="go" ${st.subjects.length ? '' : 'disabled'}>Start test</button>
+      </aside>
+      ${hist.length ? `<div class="card testhist"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Recent results</h2><button class="btn ghost small" id="clr">Clear</button></div>
         <table class="history"><tr><th>Date</th><th>Subjects</th><th>Score</th></tr>
         ${hist.slice(-10).reverse().map(h => `<tr><td>${new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${new Date(h.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td><td>${h.subjects.map(subjPill).join(' ')}</td><td><b>${h.score}/${h.total}</b> (${Math.round(h.score / h.total * 100)}%)</td></tr>`).join('')}
-        </table></div>` : ''}`;
+        </table></div>` : ''}
+      </div>`;
     },
     wire: () => {
       on('change', () => home('profile'));
@@ -2951,6 +3151,7 @@ const TAB_VIEWS = {
       document.getElementById('cnt').onchange = e => { S.settings.count = Math.max(1, Math.min(80, parseInt(e.target.value) || 10)); saveSettings(); home(); };
       $app.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { const k = b.dataset.subj, a = S.settings.subjects; S.settings.subjects = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; saveSettings(); home(); });
       $app.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => { S.settings.timer = b.dataset.timer === '1'; saveSettings(); home(); });
+      $app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { S.settings.level = b.dataset.level; saveSettings(); home(); });
       on('clr', () => modal('Clear recent results?', 'This removes the results list. Your XP and streak are kept.', 'Clear', () => { store.set('history', []); home(); }));
       on('go', () => startTest(buildTest(S.settings.count, S.settings.subjects.slice(), testOpts())));
     }
@@ -3292,6 +3493,18 @@ function recordTopic(q, wasRight) {
   const t = loadTopics(), key = q.subject + '|' + area.id, now = t[key] || { done: 0, right: 0, lastDay: -1 };
   now.done++; if (wasRight) now.right++; now.lastDay = dayNumber();
   t[key] = now; store.set('topics', t);
+}
+
+// The topic practised most recently, for "Pick up where you left off". Null if nothing has been practised yet.
+function lastTopic() {
+  const t = loadTopics();
+  let best = null;
+  for (const key of Object.keys(t)) {
+    const [subject, id] = key.split('|'), r = t[key], area = findArea(subject, id);
+    if (!area || !r.done) continue;
+    if (!best || r.lastDay > best.lastDay) best = { subject, area, done: r.done, pct: Math.round(r.right / r.done * 100), lastDay: r.lastDay };
+  }
+  return best;
 }
 // Levels: every 100 XP is a new level overall; every 25 correct answers is a new level in a subject.
 const XP_PER_LEVEL = 100, RIGHT_PER_SUBJECT_LEVEL = 25;
