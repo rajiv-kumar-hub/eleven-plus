@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qQonKjLh4P66c5vCDVEzgzQMug99bnB2xgtB9RRNftw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xMdan9cKz+BDJQbl2d0g+9Tebb/8JPpLPiP3Bmlgq4M='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11+ Practice Tests</title>
 <meta name="claude:search" content="An interactive 11 plus practice test app for children preparing for UK grammar school entrance exams. Pick subjects and how many questions, take a randomly generated multiple-choice test in GL Assessment and Quest style, then hand it in to see each answer marked right or wrong with a worked explanation. Covers maths, English, verbal reasoning and non-verbal reasoning, with an optional exam-pace timer and score history.">
@@ -2844,6 +2844,112 @@ QB.nvr.push(
   } }
 );
 
+/* ===== MATHS WITH DIAGRAMS =====
+   Question types from the "11+ Maths Questions with Diagrams" revision sheet.
+   Each one draws its own diagram and makes new numbers every time.
+   (Third angle of a triangle, triangle area and percentages were already in the app.) */
+
+// A small helper: a number with at most 2 decimal places, written without trailing zeros.
+const r2 = x => Math.round(x * 100) / 100;
+
+QB.maths.push(
+  { topic: 'Rectangle area and perimeter', gen() {
+    let L, W; do { L = R.int(4, 15); W = R.int(2, 12); } while (L === W);
+    const s = Math.min(240 / L, 130 / W), w = L * s, h = W * s, X = 50, Y = 20;
+    const svg = `<svg viewBox="0 0 ${w + 110} ${h + 60}" class="fig" style="max-width:320px"><rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="#fff" stroke="#111" stroke-width="2"/>`
+      + `<text x="${X + w / 2}" y="${Y + h + 22}" font-size="14" text-anchor="middle">${L} cm</text><text x="${X + w + 8}" y="${Y + h / 2 + 5}" font-size="14">${W} cm</text></svg>`;
+    const area = L * W, per = 2 * (L + W);
+    if (R.chance(0.5)) {
+      const r = mcSorted(area, [per, L + W, area + L, area - W, area * 2, L * L].filter(x => x > 0), x => x + ' cm²'); if (!r) return null;
+      return { prompt: 'What is the <b>area</b> of this rectangle?<br><small>Not drawn to scale.</small>', visual: svg, ...r, layout: 'row', explanation: `Area = length × width = ${L} × ${W} = <b>${area} cm²</b>.<br>(The perimeter, ${per} cm, is the distance around the edge, which is a different thing.)` };
+    }
+    const r = mcSorted(per, [area, L + W, 2 * L + W, L + 2 * W, per + 2, 4 * L].filter(x => x > 0), x => x + ' cm'); if (!r) return null;
+    return { prompt: 'What is the <b>perimeter</b> of this rectangle?<br><small>Not drawn to scale.</small>', visual: svg, ...r, layout: 'row', explanation: `The perimeter is the distance all the way round: ${L} + ${W} + ${L} + ${W} = 2 × (${L} + ${W}) = <b>${per} cm</b>.<br>A common mistake is adding only two sides (${L + W} cm).` };
+  } },
+
+  { topic: 'Circumference of a circle', stretch: true, gen() {
+    const rad = R.int(3, 12), useD = R.chance(0.4), C = r2(2 * 3.14 * rad);
+    const svg = `<svg viewBox="0 0 240 200" class="fig" style="max-width:240px"><circle cx="120" cy="100" r="80" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="120" cy="100" r="3" fill="#111"/>`
+      + (useD ? `<line x1="40" y1="100" x2="200" y2="100" stroke="#111" stroke-width="1.5"/><text x="120" y="92" font-size="14" text-anchor="middle">d = ${2 * rad} cm</text>`
+              : `<line x1="120" y1="100" x2="200" y2="100" stroke="#111" stroke-width="1.5"/><text x="160" y="92" font-size="14" text-anchor="middle">r = ${rad} cm</text>`) + '</svg>';
+    const r = mcSorted(C, [r2(3.14 * rad), r2(3.14 * rad * rad), r2(4 * 3.14 * rad), r2(C + 3.14), r2(C - 3.14), 2 * rad * 3].filter(x => x > 0 && x !== C), x => dec(x) + ' cm'); if (!r) return null;
+    return { prompt: `What is the <b>circumference</b> of this circle? Use π ≈ 3.14.`, visual: svg, ...r, layout: 'row',
+      explanation: `Circumference = π × diameter = 2 × π × radius.<br>` + (useD ? `The diameter is ${2 * rad} cm, so 3.14 × ${2 * rad} = <b>${dec(C)} cm</b>.` : `The radius is ${rad} cm, so the diameter is ${2 * rad} cm, and 3.14 × ${2 * rad} = <b>${dec(C)} cm</b>.`) + `<br>(π × r² would be the area, not the circumference.)` };
+  } },
+
+  { topic: 'Angles in a quadrilateral', gen() {
+    let a, b, c, d; do { a = R.int(55, 130); b = R.int(55, 130); c = R.int(55, 130); d = 360 - a - b - c; } while (d < 45 || d > 160);
+    const pts = [[40, 170], [R.int(80, 130), R.int(30, 60)], [R.int(240, 290), R.int(35, 70)], [R.int(280, 310), R.int(160, 185)]];
+    const lab = [[pts[0][0] + 22, pts[0][1] - 10, a + '°'], [pts[1][0] + 6, pts[1][1] + 28, b + '°'], [pts[2][0] - 34, pts[2][1] + 28, c + '°'], [pts[3][0] - 30, pts[3][1] - 10, 'x']];
+    const svg = `<svg viewBox="0 0 340 200" class="fig" style="max-width:320px"><polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="#fff" stroke="#111" stroke-width="2"/>`
+      + lab.map(([x, y, t]) => `<text x="${x}" y="${y}" font-size="${t === 'x' ? 17 : 14}" ${t === 'x' ? 'font-weight="bold"' : ''}>${t}</text>`).join('') + '</svg>';
+    const r = mcSorted(d, [180 - (a + b + c - 180), 360 - a - b, d + 10, d - 10, 180 - d, a + b + c - 180].filter(x => x > 0 && x < 360 && x !== d), x => x + '°'); if (!r) return null;
+    return { prompt: 'Find the angle marked <b>x</b>.<br><small>Not drawn to scale.</small>', visual: svg, ...r, layout: 'row', explanation: `The angles in a quadrilateral (any four-sided shape) add up to <b>360°</b>.<br>${a}° + ${b}° + ${c}° = ${a + b + c}°, so x = 360° − ${a + b + c}° = <b>${d}°</b>.` };
+  } },
+
+  { topic: 'Distance-time graphs', gen() {
+    const sp = R.pick([20, 30, 40, 50, 60, 80]), shown = R.pick([1, 2]), askT = R.pick([1.5, 2.5, 3, 3.5, 4, 5].filter(t => t > shown)), D = sp * askT;
+    if (!Number.isInteger(D)) return null;
+    // axes: 0 to 'shown' hours across, 0 to sp*shown km up, with half-hour gridlines
+    const W = 240, H = 150, ox = 50, oy = 175, maxD = sp * shown, steps = shown * 2;
+    let svg = `<svg viewBox="0 0 320 210" class="fig" style="max-width:320px">`;
+    for (let i = 0; i <= steps; i++) { const x = ox + i * W / steps; svg += `<line x1="${x}" y1="${oy}" x2="${x}" y2="${oy - H}" stroke="#ddd"/><text x="${x}" y="${oy + 16}" font-size="12" text-anchor="middle">${dec(i / 2)}</text>`; }
+    for (let j = 0; j <= 4; j++) { const y = oy - j * H / 4; svg += `<line x1="${ox}" y1="${y}" x2="${ox + W}" y2="${y}" stroke="#ddd"/><text x="${ox - 6}" y="${y + 4}" font-size="12" text-anchor="end">${dec(maxD * j / 4)}</text>`; }
+    svg += `<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy}" stroke="#111" stroke-width="1.5"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - H}" stroke="#111" stroke-width="1.5"/>`
+      + `<line x1="${ox}" y1="${oy}" x2="${ox + W}" y2="${oy - H}" stroke="#2563eb" stroke-width="3"/>`
+      + `<text x="${ox + W / 2}" y="${oy + 32}" font-size="12" text-anchor="middle">time (hours)</text><text x="12" y="${oy - H - 8}" font-size="12">distance (km)</text></svg>`;
+    const r = mcSorted(D, [sp * shown, sp, D + sp, D - sp / 2, sp * askT * 2, sp + askT].filter(x => x > 0 && Number.isInteger(x) && x !== D), x => x + ' km'); if (!r) return null;
+    return { prompt: `The graph shows a train's journey. It keeps going at the same speed.<br>How far will it have travelled after <b>${dec(askT)} hours</b>?`, visual: svg, ...r, layout: 'row',
+      explanation: `From the graph, the train goes ${maxD} km in ${shown} hour${shown > 1 ? 's' : ''}, so its speed is ${maxD} ÷ ${shown} = ${sp} km/h.<br>Distance = speed × time = ${sp} × ${dec(askT)} = <b>${D} km</b>.` };
+  } },
+
+  { topic: 'Averages from a dot plot', gen() {
+    const lo = R.int(1, 6), n = R.pick([5, 7]); let v;
+    do { v = []; for (let i = 0; i < n - 1; i++) v.push(R.int(lo, lo + 7)); v.push(R.pick(v)); } while (v.reduce((s, x) => s + x, 0) % n);
+    const sorted = v.slice().sort((x, y) => x - y), cnt = {}; v.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+    const top = Math.max(...Object.values(cnt)), modes = Object.keys(cnt).filter(k => cnt[k] === top).map(Number);
+    if (modes.length > 1) return null; // keep one clear mode
+    const mean = v.reduce((s, x) => s + x, 0) / n, median = sorted[(n - 1) / 2], mode = modes[0], range = sorted[n - 1] - sorted[0];
+    let svg = `<svg viewBox="0 0 340 ${80 + top * 22}" class="fig" style="max-width:340px">`; const base = 40 + top * 22, X = k => 30 + (k - lo + 1) * 30;
+    svg += `<line x1="20" y1="${base}" x2="320" y2="${base}" stroke="#111" stroke-width="1.5"/>`;
+    for (let k = lo - 1; k <= lo + 8; k++) svg += `<line x1="${X(k)}" y1="${base}" x2="${X(k)}" y2="${base + 6}" stroke="#111"/><text x="${X(k)}" y="${base + 22}" font-size="13" text-anchor="middle">${k}</text>`;
+    for (const k in cnt) for (let j = 0; j < cnt[k]; j++) svg += `<circle cx="${X(+k)}" cy="${base - 12 - j * 22}" r="8" fill="#2563eb"/>`;
+    svg += '</svg>';
+    const which = R.pick(['mean', 'median', 'mode', 'range']), ans = { mean, median, mode, range }[which];
+    const others = [mean, median, mode, range, sorted[n - 1], ans + 1, ans - 1, n].filter(x => x !== ans && x >= 0);
+    const r = mcSorted(ans, others); if (!r) return null;
+    const why = { mean: `Mean: add them all up and divide by how many there are. ${v.join(' + ')} = ${mean * n}, and ${mean * n} ÷ ${n} = <b>${mean}</b>.`,
+      median: `Median: put them in order and take the middle one. ${sorted.join(', ')}. The middle (${(n + 1) / 2}th) value is <b>${median}</b>.`,
+      mode: `Mode: the value that appears most often. ${mode} has the tallest stack of dots (${top}), so the mode is <b>${mode}</b>.`,
+      range: `Range: biggest minus smallest. ${sorted[n - 1]} − ${sorted[0]} = <b>${range}</b>.` }[which];
+    return { prompt: `The dot plot shows ${n} pupils' test scores. Each dot is one pupil.<br>What is the <b>${which}</b> score?`, visual: svg, ...r, layout: 'row', explanation: `The scores are ${sorted.join(', ')}.<br>${why}` };
+  } },
+
+  { topic: 'BIDMAS with powers', gen() {
+    const k = R.int(2, 5), c = k + R.int(2, 9), b = R.int(2, 6), e = R.pick([2, 4, 8, 3, 5].filter(x => (b * k * k) % x === 0 && x !== b * k * k)); if (!e) return null;
+    const a = R.int(1, 20), ans = a + b * k * k / e;
+    const wrong = [r2((a + b) * k * k / e), a + b * k * 2 / e, r2(a + b * k * k), a + b * k / e, ans + k, ans - 1].filter(x => Number.isInteger(x) && x > 0 && x !== ans);
+    const r = mcSorted(ans, wrong); if (!r) return null;
+    return { prompt: `Work out:<div class="sum">${a} + ${b} × (${c} − ${c - k})² ÷ ${e}</div>`, ...r, layout: 'row',
+      explanation: `Follow BIDMAS: <b>B</b>rackets, <b>I</b>ndices (powers), <b>D</b>ivide and <b>M</b>ultiply, then <b>A</b>dd and <b>S</b>ubtract.<br>Brackets: ${c} − ${c - k} = ${k}. Indices: ${k}² = ${k * k}.<br>Multiply and divide, left to right: ${b} × ${k * k} = ${b * k * k}, then ${b * k * k} ÷ ${e} = ${b * k * k / e}.<br>Add: ${a} + ${b * k * k / e} = <b>${ans}</b>.` };
+  } },
+
+  { topic: 'Volume of a cuboid', gen() {
+    const l = R.int(3, 12), w = R.int(2, 8), h = R.int(2, 9), V = l * w * h, SA = 2 * (l * w + w * h + l * h);
+    // an oblique drawing: front face l × h, depth w drawn at 45°
+    const s = Math.min(160 / l, 90 / h), fw = l * s, fh = h * s, dx = Math.min(60, w * 9), dy = dx * 0.6, X = 40, Y = 20 + dy;
+    const svg = `<svg viewBox="0 0 ${fw + dx + 120} ${fh + dy + 60}" class="fig" style="max-width:320px">`
+      + `<polygon points="${X},${Y} ${X + fw},${Y} ${X + fw},${Y + fh} ${X},${Y + fh}" fill="#fff" stroke="#111" stroke-width="2"/>`
+      + `<polygon points="${X},${Y} ${X + dx},${Y - dy} ${X + fw + dx},${Y - dy} ${X + fw},${Y}" fill="#f3f4f6" stroke="#111" stroke-width="2"/>`
+      + `<polygon points="${X + fw},${Y} ${X + fw + dx},${Y - dy} ${X + fw + dx},${Y + fh - dy} ${X + fw},${Y + fh}" fill="#e5e7eb" stroke="#111" stroke-width="2"/>`
+      + `<text x="${X + fw / 2}" y="${Y + fh + 20}" font-size="14" text-anchor="middle">${l} cm</text>`
+      + `<text x="${X - 8}" y="${Y + fh / 2 + 5}" font-size="14" text-anchor="end">${h} cm</text>`
+      + `<text x="${X + fw + dx / 2 + 8}" y="${Y + fh - dy / 2 + 18}" font-size="14">${w} cm</text></svg>`;
+    const r = mcSorted(V, [SA, l + w + h, l * w, l * h * 2, V + l * w, V - w * h, V * 2].filter(x => x > 0 && x !== V), x => x + ' cm³'); if (!r) return null;
+    return { prompt: 'What is the <b>volume</b> of this cuboid?<br><small>Not drawn to scale.</small>', visual: svg, ...r, layout: 'row', explanation: `Volume of a cuboid = length × width × height.<br>${l} × ${w} × ${h} = <b>${V} cm³</b>.<br>(Adding the three edges, or finding the area of one face, are common slips.)` };
+  } }
+);
+
 /* ===== 11+ SYLLABUS TOPICS =====
    Groups every question type into the topics of the 11+ syllabus (based on the KS2 national
    curriculum that GL, Quest and CEM papers test, plus verbal and non-verbal reasoning).
@@ -2853,23 +2959,23 @@ const SYLLABUS = {
     { id: 'number', name: 'Number and place value', about: 'Place value, rounding, negative numbers, squares and cubes',
       types: ['Place value', 'Rounding', 'Negative numbers', 'Comparing decimals', 'Reading scales', 'Squares and cubes'] },
     { id: 'calc', name: 'Calculations', about: 'The four operations, order of operations and missing numbers',
-      types: ['Multiplication', 'Missing number', 'Order of operations', 'Balancing equations', 'Think of a number', 'Using a known fact', 'Fix the calculation', 'New operations', 'Digit powers', 'Factorials (FAB)', 'Biggest possible number', 'Think of a number (largest)', 'Odd and even puzzles'] },
+      types: ['Multiplication', 'Missing number', 'Order of operations', 'BIDMAS with powers', 'Balancing equations', 'Think of a number', 'Using a known fact', 'Fix the calculation', 'New operations', 'Digit powers', 'Factorials (FAB)', 'Biggest possible number', 'Think of a number (largest)', 'Odd and even puzzles'] },
     { id: 'factors', name: 'Factors, multiples and primes', about: 'Common factors, prime numbers and lowest common multiples',
       types: ['Common factors', 'Prime numbers', 'Lowest common multiple'] },
     { id: 'fdp', name: 'Fractions, decimals and percentages', about: 'Equivalent fractions, fractions of amounts and percentages',
       types: ['Decimals', 'Equivalent fractions', 'Fractions of amounts', 'Percentages', 'Adding fractions', 'Percentage change', 'Reverse percentages', 'Percentage of a grid'] },
     { id: 'ratio', name: 'Ratio and proportion', about: 'Ratio, scale, conversions and speed',
-      types: ['Ratio', 'Ratio problems', 'Scale drawings', 'Currency conversion', 'Rates and units', 'Exchange rules', 'Speed, distance, time'] },
+      types: ['Ratio', 'Ratio problems', 'Scale drawings', 'Currency conversion', 'Rates and units', 'Exchange rules', 'Speed, distance, time', 'Distance-time graphs'] },
     { id: 'algebra', name: 'Algebra and sequences', about: 'Sequences, nth term, formulas and patterns',
       types: ['Number sequences', 'nth term', 'Algebra with ages', 'Using a formula', 'Second differences', 'Matchstick patterns', 'Repeating patterns', 'Rules on number pairs', 'Cost formulas', 'Age problems'] },
     { id: 'measures', name: 'Money, time and measures', about: 'Money, time, units and real-life problems',
       types: ['Money problems', 'Time', 'Measures and units', 'Alien clocks', 'Profit problems', 'Two-item price puzzles', 'Wheels and circumference'] },
     { id: 'shape', name: 'Shape, angles and symmetry', about: 'Angles, polygons, symmetry and nets',
-      types: ['Angles on a clock', 'Angles in a triangle', 'Angles in polygons', 'Angle ratio puzzles', 'Symmetry of letters', 'Cube nets', 'Joining dots', 'Cutting shapes'] },
+      types: ['Angles on a clock', 'Angles in a triangle', 'Angles in a quadrilateral', 'Angles in polygons', 'Angle ratio puzzles', 'Symmetry of letters', 'Cube nets', 'Joining dots', 'Cutting shapes'] },
     { id: 'area', name: 'Area, perimeter and volume', about: 'Compound shapes, triangles and volume',
-      types: ['Area of compound shapes', 'Perimeter and area', 'Volume', 'Area of triangles', 'Open box volume', 'Perimeter of compound shapes', 'Surface area from a net'] },
+      types: ['Area of compound shapes', 'Perimeter and area', 'Volume', 'Area of triangles', 'Open box volume', 'Perimeter of compound shapes', 'Surface area from a net', 'Rectangle area and perimeter', 'Volume of a cuboid', 'Circumference of a circle'] },
     { id: 'data', name: 'Data and probability', about: 'Charts, averages, probability and counting',
-      types: ['Bar charts', 'Mean average', 'Probability', 'Pie charts', 'Combinations', 'Counting problems', 'Probability (not)'] }
+      types: ['Bar charts', 'Mean average', 'Averages from a dot plot', 'Probability', 'Pie charts', 'Combinations', 'Counting problems', 'Probability (not)'] }
   ],
   english: [
     { id: 'comp', name: 'Comprehension', about: 'Reading stories, poems and facts, then answering questions',
