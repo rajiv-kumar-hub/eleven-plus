@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kA5bgjS926nrPrK/bN/U4Dj4A/kYxWXfSRzzm9hCYSc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FmUz3Q7fN265PbmHQGW4StISWvuQ33Zz7FD1TuEWWlk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11+ Practice Tests</title>
 <meta name="claude:search" content="An interactive 11 plus practice test app for children preparing for UK grammar school entrance exams. Pick subjects and how many questions, take a randomly generated multiple-choice test in GL Assessment and Quest style, then hand it in to see each answer marked right or wrong with a worked explanation. Covers maths, English, verbal reasoning and non-verbal reasoning, with an optional exam-pace timer and score history.">
@@ -316,6 +316,8 @@ header.top p{color:var(--muted)}
 .tbadge.learn{background:#FFE4E6;color:#BE123C}
 .topic.mixed{background:linear-gradient(100deg,#E0E7FF,#EDE9FE);border-color:#C7D2FE}
 .topic.mixed .go{color:var(--brand)}
+.tgroup{font-size:15px;font-weight:700;color:#3730A3;margin:22px 4px 10px;padding-bottom:6px;border-bottom:2px solid #E0E7FF}
+.topic.mixed.small{padding:12px 16px}
 /* practice question screen */
 .pbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);padding:10px 0;z-index:5;margin-bottom:6px}
 .segs{flex:1;display:grid;gap:4px}
@@ -621,10 +623,12 @@ function buildTest(n, subjects, opts = {}) {
   for (const s of ['maths', 'english', 'vr', 'nvr']) {
     if (!counts[s]) continue;
     const pool = genPool(s, opts), usedTopics = new Set();
+    // If the subject has sections (NVR), go round them in a shuffled order so every section gets questions.
+    const secs = typeof GROUPS !== 'undefined' && GROUPS[s] ? R.shuffle(GROUPS[s].map(gr => pool.filter(g => groupTypes(s, gr.id).includes(g.topic))).filter(x => x.length)) : [];
     let made = 0, tries = 0;
     while (made < counts[s] && tries < counts[s] * 20 + 50) {
       tries++;
-      let g = R.pick(pool);
+      let g = R.pick(secs.length ? secs[made % secs.length] : pool);
       if (usedTopics.has(g.topic) && usedTopics.size < new Set(pool.map(x => x.topic)).size && tries < counts[s] * 10) continue;
       const q = makeQuestion(s, g);
       if (q) { qs.push(q); made++; usedTopics.add(g.topic); }
@@ -2861,6 +2865,619 @@ QB.nvr.push(
   } }
 );
 
+/* ===== MORE NON-VERBAL REASONING (added 20 Dec 2026) =====
+   New question types so every NVR topic in the four main sections has questions:
+   Similarities and differences: "Like the first two"
+   Codes: "Vertical code"
+   Spatial reasoning: "3D rotation", "3D building blocks", "2D views of 3D shapes", "Cubes and nets",
+                      "Fold along the line", "Connecting shapes", "Hidden shape".
+   Every question is drawn as SVG and is made fresh each time. Each generator checks its own
+   answer (for example that a wrong option really cannot be made), and returns null if the
+   random shape it picked is no good, so makeQuestion() simply tries again. */
+
+/* ---------- 3D blocks: drawing and turning ---------- */
+// A shape made of cubes is a list of [x, y, z]. z goes up; the viewer looks from the +x, +y, +z side.
+const ckey = c => c.join(',');
+const cset = cubes => new Set(cubes.map(ckey));
+// Move a shape so its smallest x, y and z are 0, and sort it, so equal shapes give equal keys.
+function cnorm(cubes) {
+  const m = [0, 1, 2].map(i => Math.min(...cubes.map(c => c[i])));
+  return cubes.map(c => [c[0] - m[0], c[1] - m[1], c[2] - m[2]]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+}
+const ckeyAll = cubes => cnorm(cubes).map(ckey).join(';');
+// All 24 ways of turning a cube, as functions on a point.
+const ROT24 = (() => {
+  const rx = ([x, y, z]) => [x, -z, y], ry = ([x, y, z]) => [z, y, -x], rz = ([x, y, z]) => [-y, x, z];
+  const out = [], seen = new Set(), probe = [[1, 2, 3]];
+  const stack = [p => p];
+  while (stack.length) {
+    const f = stack.pop(), k = ckey(f([1, 2, 3]));
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(f);
+    for (const g of [rx, ry, rz]) stack.push(p => g(f(p)));
+  }
+  void probe;
+  return out;
+})();
+// The same key for a shape however it is turned (but not for its mirror image).
+const ccanon = cubes => ROT24.map(f => ckeyAll(cubes.map(f))).sort()[0];
+const cmirror = cubes => cubes.map(([x, y, z]) => [-x, y, z]);
+const NB6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+// Are all the cubes joined face to face?
+function cconnected(cubes) {
+  if (!cubes.length) return false;
+  const s = cset(cubes), seen = new Set([ckey(cubes[0])]), st = [cubes[0]];
+  while (st.length) { const c = st.pop(); for (const d of NB6) { const n = [c[0] + d[0], c[1] + d[1], c[2] + d[2]], k = ckey(n); if (s.has(k) && !seen.has(k)) { seen.add(k); st.push(n); } } }
+  return seen.size === cubes.length;
+}
+// A random shape of n cubes that stands up: every cube is on the floor or on another cube.
+function randomBlocks(n, maxZ = 1, maxXY = 3) {
+  for (let t = 0; t < 100; t++) {
+    const cubes = [[0, 0, 0]], s = cset(cubes);
+    for (let g = 0; g < 200 && cubes.length < n; g++) {
+      const c = R.pick(cubes), d = R.pick(NB6.filter(v => v[2] >= 0)), p = [c[0] + d[0], c[1] + d[1], c[2] + d[2]];
+      if (s.has(ckey(p)) || p[2] > maxZ || Math.abs(p[0]) > maxXY || Math.abs(p[1]) > maxXY) continue;
+      if (p[2] > 0 && !s.has(ckey([p[0], p[1], p[2] - 1]))) continue;
+      cubes.push(p); s.add(ckey(p));
+    }
+    if (cubes.length === n) return cnorm(cubes);
+  }
+  return null;
+}
+// Can every cube be seen in the drawing? (A cube hidden behind others would make the question unfair.)
+function allVisible(cubes) {
+  const s = cset(cubes), d = [1, 1, 1];
+  const hit = (o, c) => { // does a ray from o in direction d pass through cube c (from c to c+1)?
+    let t0 = 1e-6, t1 = 1e9;
+    for (let i = 0; i < 3; i++) { const a = (c[i] - o[i]) / d[i], b = (c[i] + 1 - o[i]) / d[i]; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+    return t0 < t1;
+  };
+  return cubes.every(c => {
+    const faces = [];
+    if (!s.has(ckey([c[0], c[1], c[2] + 1]))) faces.push((u, v) => [c[0] + u, c[1] + v, c[2] + 1.001]);
+    if (!s.has(ckey([c[0] + 1, c[1], c[2]]))) faces.push((u, v) => [c[0] + 1.001, c[1] + u, c[2] + v]);
+    if (!s.has(ckey([c[0], c[1] + 1, c[2]]))) faces.push((u, v) => [c[0] + u, c[1] + 1.001, c[2] + v]);
+    for (const f of faces) for (const u of [0.2, 0.5, 0.8]) for (const v of [0.2, 0.5, 0.8]) {
+      const o = f(u, v);
+      if (!cubes.some(k => k !== c && hit(o, k))) return true;
+    }
+    return false;
+  });
+}
+// Draw a shape of cubes in 3D (isometric). It is fitted inside a w × h box at (ox, oy).
+// unit fixes the size of one cube; leave it out to make the shape as big as fits.
+function isoSVG(cubes, w = 100, h = 100, ox = 0, oy = 0, unit = 0) {
+  const c30 = Math.cos(Math.PI / 6);
+  const P = ([x, y, z]) => [(y - x) * c30, (x + y) * 0.5 - z];
+  const pts = []; cubes.forEach(([x, y, z]) => { for (const dx of [0, 1]) for (const dy of [0, 1]) for (const dz of [0, 1]) pts.push(P([x + dx, y + dy, z + dz])); });
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+  const s = unit || Math.min(22, (w - 12) / bw, (h - 12) / bh);
+  const offX = ox + w / 2 - (Math.min(...xs) + bw / 2) * s, offY = oy + h / 2 - (Math.min(...ys) + bh / 2) * s;
+  const Q = p => { const [a, b] = P(p); return `${(offX + a * s).toFixed(1)},${(offY + b * s).toFixed(1)}`; };
+  const st = cset(cubes), poly = (ps, f) => `<polygon points="${ps.map(Q).join(' ')}" fill="${f}" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>`;
+  let out = '';
+  for (const [x, y, z] of cubes.slice().sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]))) {
+    if (!st.has(ckey([x + 1, y, z]))) out += poly([[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x + 1, y, z + 1]], '#b8bec8');
+    if (!st.has(ckey([x, y + 1, z]))) out += poly([[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], '#dfe3e8');
+    if (!st.has(ckey([x, y, z + 1]))) out += poly([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], '#ffffff');
+  }
+  return out;
+}
+// Change a shape a little: move one cube somewhere else, keeping it joined up and standing.
+function nudgeBlocks(cubes) {
+  for (let t = 0; t < 60; t++) {
+    const i = R.int(0, cubes.length - 1), rest = cubes.filter((_, j) => j !== i), s = cset(rest);
+    const c = R.pick(rest), d = R.pick(NB6.filter(v => v[2] >= 0)), p = [c[0] + d[0], c[1] + d[1], c[2] + d[2]];
+    if (s.has(ckey(p)) || p[2] < 0 || ckey(p) === ckey(cubes[i])) continue;
+    if (p[2] > 0 && !s.has(ckey([p[0], p[1], p[2] - 1]))) continue;
+    const out = [...rest, p];
+    if (out.some(q => q[2] > 0 && !cset(out).has(ckey([q[0], q[1], q[2] - 1])))) continue;
+    if (cconnected(out)) return cnorm(out);
+  }
+  return null;
+}
+
+/* ---------- cube nets ---------- */
+// Fold a net (cells [row, col]) by rolling a cube over it. Returns which cell ends up on
+// each face of the cube (top, bottom, n, s, e, w), or null if the net does not make a cube.
+function foldNet(cells) {
+  const has = (r, c) => cells.some(([a, b]) => a === r && b === c);
+  if (cells.some(([r, c]) => has(r + 1, c) && has(r, c + 1) && has(r + 1, c + 1))) return null; // a 2 × 2 block never folds
+  const roll = {
+    e: o => ({ ...o, bottom: o.e, e: o.top, top: o.w, w: o.bottom }),
+    w: o => ({ ...o, bottom: o.w, w: o.top, top: o.e, e: o.bottom }),
+    s: o => ({ ...o, bottom: o.s, s: o.top, top: o.n, n: o.bottom }),
+    n: o => ({ ...o, bottom: o.n, n: o.top, top: o.s, s: o.bottom })
+  };
+  const label = {}, seen = new Set();
+  let ok = true;
+  const visit = (i, o) => {
+    seen.add(i);
+    if (label[o.bottom] !== undefined) { ok = false; return; }
+    label[o.bottom] = i;
+    const [r, c] = cells[i];
+    for (const [d, dr, dc] of [['e', 0, 1], ['w', 0, -1], ['s', 1, 0], ['n', -1, 0]]) {
+      const j = cells.findIndex(([a, b]) => a === r + dr && b === c + dc);
+      if (j >= 0 && !seen.has(j)) visit(j, roll[d](o));
+    }
+  };
+  visit(0, { top: 'top', bottom: 'bottom', n: 'n', s: 's', e: 'e', w: 'w' });
+  if (!ok || Object.keys(label).length !== 6) return null;
+  // The cube rolled on top of the paper, which is the mirror image of folding with the pattern
+  // outside. Swap top and bottom to put the pattern on the outside.
+  return { top: label.bottom, bottom: label.top, n: label.n, s: label.s, e: label.e, w: label.w };
+}
+// A random shape of 6 squares (it may or may not fold into a cube).
+function randomHexomino() {
+  const cells = [[0, 0]];
+  while (cells.length < 6) {
+    const [r, c] = R.pick(cells), [dr, dc] = R.pick([[0, 1], [1, 0], [0, -1], [-1, 0]]), p = [r + dr, c + dc];
+    if (!cells.some(q => q[0] === p[0] && q[1] === p[1])) cells.push(p);
+  }
+  const r0 = Math.min(...cells.map(c => c[0])), c0 = Math.min(...cells.map(c => c[1]));
+  return cells.map(([r, c]) => [r - r0, c - c0]);
+}
+const netKey = cells => cells.map(c => c.join(',')).sort().join(';');
+// Symbols that look the same after a quarter turn, so a face's turn on the cube never matters.
+const CUBESYM = ['black', 'grey', 'ring', 'fourdots', 'plus', 'dot'];
+function symSVG(sym) { // drawn in a 0..1 square
+  const ns = 'vector-effect="non-scaling-stroke"';
+  switch (sym) {
+    case 'black': return `<rect x="0" y="0" width="1" height="1" fill="#111" ${ns}/>`;
+    case 'grey': return `<rect x="0" y="0" width="1" height="1" fill="#9ca3af" ${ns}/>`;
+    case 'ring': return `<circle cx="0.5" cy="0.5" r="0.28" fill="none" stroke="#111" stroke-width="2" ${ns}/>`;
+    case 'fourdots': return [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0.1" fill="#111"/>`).join('');
+    case 'plus': return `<path d="M0.5 0.18 L0.5 0.82 M0.18 0.5 L0.82 0.5" stroke="#111" stroke-width="2.2" ${ns}/>`;
+    case 'dot': return `<circle cx="0.5" cy="0.5" r="0.15" fill="#111"/>`;
+  }
+  return '';
+}
+const SYMNAME = { black: 'black', grey: 'grey', ring: 'circle', fourdots: 'four dots', plus: 'plus (+)', dot: 'dot' };
+function netSVG(cells, syms, cell = 18, w = 100, h = 100) {
+  const rows = Math.max(...cells.map(c => c[0])) + 1, cols = Math.max(...cells.map(c => c[1])) + 1;
+  const ox = (w - cols * cell) / 2, oy = (h - rows * cell) / 2;
+  return cells.map(([r, c], i) => { const x = ox + c * cell, y = oy + r * cell;
+    return `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${syms ? '#fff' : '#e5e7eb'}" stroke="#111" stroke-width="1.5"/>` + (syms ? `<g transform="matrix(${cell} 0 0 ${cell} ${x} ${y})">${symSVG(syms[i])}</g><rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="none" stroke="#111" stroke-width="1.5"/>` : ''); }).join('');
+}
+// A cube drawn in 3D showing its top, its east face (front left) and its north face (front right).
+function cubeSVG(top, left, right) {
+  const s = 34, c = Math.cos(Math.PI / 6) * s, h = s / 2, X = 50, Y = 50 - s / 2;
+  // corners: top face centre point (X, Y)
+  const T = [X, Y - h], Lp = [X - c, Y], Rp = [X + c, Y], B = [X, Y + h];
+  const face = (o, u, v, sym) => `<g transform="matrix(${u[0]} ${u[1]} ${v[0]} ${v[1]} ${o[0]} ${o[1]})"><rect x="0" y="0" width="1" height="1" fill="#fff"/>${symSVG(sym)}</g>`;
+  const outline = `<polygon points="${[T, Rp, [Rp[0], Rp[1] + s], [B[0], B[1] + s], [Lp[0], Lp[1] + s], Lp].map(p => p.join(',')).join(' ')}" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/><path d="M${Lp.join(',')} L${B.join(',')} L${Rp.join(',')} M${B.join(',')} L${B[0]},${B[1] + s}" fill="none" stroke="#111" stroke-width="1.6"/>`;
+  return face(Lp, [T[0] - Lp[0], T[1] - Lp[1]], [B[0] - Lp[0], B[1] - Lp[1]], top)
+    + face(Lp, [B[0] - Lp[0], B[1] - Lp[1]], [0, s], left)
+    + face(B, [Rp[0] - B[0], Rp[1] - B[1]], [0, s], right) + outline;
+}
+// All 24 ways a folded cube can sit, as [top, left, right] faces seen in cubeSVG.
+function cubeViews(f) {
+  const spin = o => ({ ...o, n: o.e, w: o.n, s: o.w, e: o.s }), tip = o => ({ ...o, top: o.s, n: o.top, bottom: o.n, s: o.bottom });
+  const out = new Set(), st = [f], seen = new Set();
+  while (st.length) {
+    const o = st.pop(), k = JSON.stringify(o); if (seen.has(k)) continue; seen.add(k);
+    out.add([o.top, o.e, o.n].join('|')); st.push(spin(o), tip(o));
+  }
+  return out;
+}
+
+/* ---------- small grid shapes (fold along the line, connecting shapes) ---------- */
+const cellsKey = cells => { const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1])); return cells.map(c => [c[0] - x0, c[1] - y0, c[2] || 1].join(',')).sort().join(';'); };
+function randomCells(n, maxW = 4, maxH = 4) { // a joined-up shape of n squares, [x, y]
+  for (let t = 0; t < 100; t++) {
+    const cells = [[0, 0]];
+    for (let g = 0; g < 100 && cells.length < n; g++) {
+      const [x, y] = R.pick(cells), [dx, dy] = R.pick([[0, 1], [1, 0], [0, -1], [-1, 0]]), p = [x + dx, y + dy];
+      if (!cells.some(q => q[0] === p[0] && q[1] === p[1])) cells.push(p);
+    }
+    const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1]));
+    const out = cells.map(([x, y]) => [x - x0, y - y0]);
+    if (Math.max(...out.map(c => c[0])) < maxW && Math.max(...out.map(c => c[1])) < maxH) return out;
+  }
+  return null;
+}
+// Draw squares [x, y, colour 1 or 2] centred in a w × h box.
+function cellsSVG(cells, cs = 14, w = 100, h = 100, ox = 0, oy = 0) {
+  const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1])), x1 = Math.max(...cells.map(c => c[0])), y1 = Math.max(...cells.map(c => c[1]));
+  const bx = ox + w / 2 - (x1 - x0 + 1) * cs / 2, by = oy + h / 2 - (y1 - y0 + 1) * cs / 2;
+  return cells.map(([x, y, k]) => `<rect x="${bx + (x - x0) * cs}" y="${by + (y - y0) * cs}" width="${cs}" height="${cs}" fill="${(k || 1) === 1 ? '#9ca3af' : '#ffffff'}" stroke="#111" stroke-width="1.5"/>`).join('');
+}
+const rotCW = cells => cells.map(([x, y, k]) => [-y, x, k]);
+const flipX = cells => cells.map(([x, y, k]) => [-x, y, k]);
+const DIRS4 = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+const rotDir = d => ({ n: 'e', e: 's', s: 'w', w: 'n' }[d]);
+const flipDir = d => ({ e: 'w', w: 'e', n: 'n', s: 's' }[d]);
+const oppDir = d => ({ n: 's', s: 'n', e: 'w', w: 'e' }[d]);
+function freeEdges(cells) { // outside edges of a shape: [cell index, direction]
+  const out = [];
+  cells.forEach(([x, y], i) => { for (const d of Object.keys(DIRS4)) { const [dx, dy] = DIRS4[d]; if (!cells.some(c => c[0] === x + dx && c[1] === y + dy)) out.push([i, d]); } });
+  return out;
+}
+
+/* ---------- hidden shape: lines on a dotted grid ---------- */
+// A line is split into unit steps; each step is a key "x1,y1,x2,y2" with the smaller end first.
+const segKey = (a, b) => (a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])) ? `${a[0]},${a[1]},${b[0]},${b[1]}` : `${b[0]},${b[1]},${a[0]},${a[1]}`;
+const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+function strokes(start, n, size, lens = [1, 2]) { // a path of n straight strokes, inside a size × size grid
+  let p = start; const segs = new Set();
+  for (let i = 0; i < n; i++) {
+    let done = false;
+    for (let t = 0; t < 30 && !done; t++) {
+      const [dx, dy] = R.pick(DIR8), L2 = R.pick(lens), q = [p[0] + dx * L2, p[1] + dy * L2];
+      if (q[0] < 0 || q[1] < 0 || q[0] > size || q[1] > size) continue;
+      const ks = []; for (let k = 0; k < L2; k++) ks.push(segKey([p[0] + dx * k, p[1] + dy * k], [p[0] + dx * (k + 1), p[1] + dy * (k + 1)]));
+      if (ks.some(k => segs.has(k))) continue;
+      ks.forEach(k => segs.add(k)); p = q; done = true;
+    }
+    if (!done) return null;
+  }
+  return segs;
+}
+const segsNorm = segs => { const a = [...segs].map(k => k.split(',').map(Number)); const x0 = Math.min(...a.map(s => Math.min(s[0], s[2]))), y0 = Math.min(...a.map(s => Math.min(s[1], s[3]))); return a.map(s => [s[0] - x0, s[1] - y0, s[2] - x0, s[3] - y0]); };
+function containsShape(fig, target) { // is the target in the figure (moved but not turned)?
+  const t = segsNorm(target);
+  for (let dx = 0; dx <= 6; dx++) for (let dy = 0; dy <= 6; dy++)
+    if (t.every(s => fig.has(segKey([s[0] + dx, s[1] + dy], [s[2] + dx, s[3] + dy])))) return true;
+  return false;
+}
+function segsSVG(segs, unit, w = 100, h = 100, sw = 2.2) {
+  const a = [...segs].map(k => k.split(',').map(Number));
+  const x0 = Math.min(...a.map(s => Math.min(s[0], s[2]))), x1 = Math.max(...a.map(s => Math.max(s[0], s[2]))), y0 = Math.min(...a.map(s => Math.min(s[1], s[3]))), y1 = Math.max(...a.map(s => Math.max(s[1], s[3])));
+  const ox = w / 2 - (x1 + x0) * unit / 2, oy = h / 2 - (y1 + y0) * unit / 2;
+  return a.map(s => `<line x1="${ox + s[0] * unit}" y1="${oy + s[1] * unit}" x2="${ox + s[2] * unit}" y2="${oy + s[3] * unit}" stroke="#111" stroke-width="${sw}" stroke-linecap="round"/>`).join('');
+}
+
+QB.nvr.push(
+  /* ----- Similarities and differences ----- */
+  { topic: 'Like the first two', style: 'GL / Quest', gen() {
+    const rule = R.pick(['sides', 'inner', 'count']);
+    if (rule === 'sides') {
+      const sideOf = { triangle: 3, square: 4, diamond: 4, pentagon: 5, hexagon: 6 }, kinds = Object.keys(sideOf);
+      const want = R.pick([3, 4, 5, 6]), good = kinds.filter(k => sideOf[k] === want), bad = kinds.filter(k => sideOf[k] !== want);
+      const draw = k => shape(k, 50, 50, R.pick([22, 28, 33]), R.pick(FILLS.slice(0, 4)), R.pick([0, 0, 15, 30, 180]));
+      const ex = [draw(R.pick(good)), draw(R.pick(good))], right = draw(R.pick(good)), wrong = R.sample(bad, 4).map(draw);
+      while (wrong.length < 4) wrong.push(draw(R.pick(bad)));
+      const opts = R.shuffle([right, ...wrong]);
+      return { prompt: 'Which option is <b>most like the first two</b> figures?', visual: strip(ex, -1), options: tiles(opts), answer: [opts.indexOf(right)], layout: 'tiles', explanation: `The size, shading and turn of the shapes all change, so they don't matter. What stays the same is the <b>number of sides</b>: both shapes have <b>${want}</b> sides. Only one option has ${want} sides.` };
+    }
+    if (rule === 'inner') {
+      const fill = R.pick(['#111111', '#ffffff', 'url(#hatch)']), others = ['#111111', '#ffffff', 'url(#hatch)', '#9ca3af'].filter(f => f !== fill);
+      const make = f => shape(R.pick(['circle', 'square', 'hexagon', 'pentagon']), 50, 50, 38, R.pick(['#ffffff', '#e5e7eb'])) + shape(R.pick(['circle', 'triangle', 'square', 'star', 'diamond']), 50, 52, 13, f);
+      const ex = [make(fill), make(fill)], right = make(fill), opts = R.shuffle([right, ...R.sample(others, 3).map(make), make(R.pick(others))]);
+      return { prompt: 'Which option is <b>most like the first two</b> figures?', visual: strip(ex, -1), options: tiles(opts), answer: [opts.indexOf(right)], layout: 'tiles', explanation: `The big outline shape and the small shape inside both change, so they don't matter. What stays the same is the <b>shading of the small shape</b>: it is always <b>${FILLNAME[fill]}</b>. Only one option has a ${FILLNAME[fill]} small shape.` };
+    }
+    const n = R.int(2, 4), lines = k => { // k straight lines crossing a shape
+      let s = shape(R.pick(['circle', 'square', 'hexagon']), 50, 50, 32, R.pick(['#ffffff', '#e5e7eb']));
+      const ang = R.sample([0, 30, 45, 60, 90, 120, 135, 150], k);
+      ang.forEach(a => { const r = a * Math.PI / 180, dx = 44 * Math.cos(r), dy = 44 * Math.sin(r); s += `<line x1="${(50 - dx).toFixed(1)}" y1="${(50 - dy).toFixed(1)}" x2="${(50 + dx).toFixed(1)}" y2="${(50 + dy).toFixed(1)}" stroke="#111" stroke-width="2"/>`; });
+      return s;
+    };
+    const wrongN = R.shuffle([1, 2, 3, 4, 5].filter(k => k !== n));
+    const right = lines(n), opts = R.shuffle([right, ...wrongN.slice(0, 4).map(lines)]);
+    return { prompt: 'Which option is <b>most like the first two</b> figures?', visual: strip([lines(n), lines(n)], -1), options: tiles(opts), answer: [opts.indexOf(right)], layout: 'tiles', explanation: `The shape and the angles of the lines change, so they don't matter. What stays the same is the <b>number of straight lines</b> crossing the shape: there are always <b>${n}</b>. Only one option has ${n} lines.` };
+  } },
+
+  /* ----- Codes ----- */
+  { topic: 'Vertical code', style: 'GL', gen() {
+    // Three features, each with its own letters: the shape, the shading and the border (solid or dashed).
+    const shp = R.sample(['circle', 'square', 'triangle', 'pentagon', 'hexagon'], 3), fil = R.sample(['#ffffff', '#9ca3af', 'url(#hatch)', 'url(#dots)'], 3);
+    // lettersFor[feature] = the letters for that feature; order[position] = the feature that letter position stands for
+    const three = R.shuffle([['A', 'B', 'C'], ['L', 'M', 'N']]), lettersFor = [R.shuffle(three[0]), R.shuffle(three[1]), R.shuffle(['X', 'Y'])];
+    const order = R.shuffle([0, 1, 2]);
+    const all = []; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let c = 0; c < 2; c++) all.push([a, b, c]);
+    const test = R.pick(all), code = v => order.map(f => lettersFor[f][v[f]]).join('');
+    let ex = null;
+    for (let t = 0; t < 200 && !ex; t++) {
+      const c = R.sample(all.filter(v => v.join() !== test.join()), 4);
+      // every value the test figure uses must appear in an example
+      if (![0, 1, 2].every(f => c.some(v => v[f] === test[f]))) continue;
+      // each letter position must split the examples in its own way, so there is only one way to read the code
+      const part = f => c.map(v => c.map(w => v[f] === w[f] ? 1 : 0).join('')).join('/');
+      if (new Set([0, 1, 2].map(part)).size !== 3) continue;
+      if (![0, 1, 2].every(f => new Set(c.map(v => v[f])).size > 1)) continue;
+      ex = c;
+    }
+    if (!ex) return null;
+    const fig = (v, x, y) => { const s = shape(shp[v[0]], x, y, 22, fil[v[1]]); return v[2] ? s.replace('stroke-width="2"', 'stroke-width="2.4" stroke-dasharray="5 3"') : s; };
+    let sv = `<svg viewBox="0 0 230 ${5 * 70 + 10}" class="fig" style="max-width:230px">`;
+    [...ex, test].forEach((v, i) => { const y = 10 + i * 70;
+      sv += `<rect x="10" y="${y}" width="64" height="64" fill="#fff" stroke="#111" stroke-width="1.5"/>${fig(v, 42, y + 33)}`;
+      sv += `<text x="95" y="${y + 41}" font-size="22" font-weight="700" letter-spacing="3">${i < 4 ? code(v) : '?'}</text>`;
+      if (i === 3) sv += `<line x1="5" y1="${y + 67}" x2="225" y2="${y + 67}" stroke="#9ca3af" stroke-dasharray="4 3"/>`; });
+    sv += '</svg>';
+    const ans = code(test), allCodes = all.map(code);
+    const near = allCodes.filter(c => c !== ans && [...c].filter((ch, i) => ch === ans[i]).length === 2);
+    const r = mc(ans, near.length >= 4 ? near : allCodes.filter(c => c !== ans)); if (!r) return null;
+    const featName = ['the shape', 'the shading', 'the border (solid or dashed)'];
+    const valName = (f, k) => f === 0 ? shp[k] : f === 1 ? FILLNAME[fil[k]] : (k ? 'dashed' : 'solid');
+    const lines = order.map((f, pos) => `${['First', 'Second', 'Third'][pos]} letter = <b>${featName[f]}</b>: ${lettersFor[f].map((L2, k) => k < (f === 2 ? 2 : 3) ? `${L2} = ${valName(f, k)}` : '').filter(Boolean).join(', ')}.`);
+    return { prompt: 'Each letter of the code stands for one feature of the figure. Work out the code for the figure at the bottom.', visual: sv, ...r, layout: 'row', explanation: `Compare figures that share a letter to see what they have in common.<br>${lines.join('<br>')}<br>The bottom figure is a ${valName(1, test[1])} ${valName(0, test[0])} with a ${valName(2, test[2])} border, so its code is <b>${ans}</b>.` };
+  } },
+
+  /* ----- Spatial reasoning ----- */
+  { topic: '3D rotation', style: 'GL', gen() {
+    const n = R.int(4, 6), a = randomBlocks(n, 1, 2); if (!a || !allVisible(a)) return null;
+    const ka = ccanon(a), km = ccanon(cmirror(a)); if (ka === km) return null; // we need a shape whose mirror image is different
+    const turned = () => { for (let t = 0; t < 30; t++) { const f = R.pick(ROT24.slice(1)), c = cnorm(a.map(f)); if (ckeyAll(c) !== ckeyAll(a) && allVisible(c)) return c; } return null; };
+    const right = turned(); if (!right) return null;
+    const wrong = [], keys = new Set([ka]);
+    const add = c => { if (!c || !allVisible(c)) return; const k = ccanon(c); if (keys.has(k)) return; keys.add(k); wrong.push(c); };
+    for (let t = 0; t < 30 && wrong.length < 2; t++) { const f = R.pick(ROT24); add(cnorm(cmirror(a).map(f))); if (wrong.length) break; }
+    for (let t = 0; t < 80 && wrong.length < 4; t++) { const b = nudgeBlocks(a); if (b) add(cnorm(b.map(R.pick(ROT24)))); }
+    if (wrong.length < 4) return null;
+    const opts = R.shuffle([right, ...wrong.slice(0, 4)]);
+    return { prompt: 'Which option is the shape on the left <b>turned around</b> in 3D?', visual: box(frameBox(isoSVG(a)), 100, 100, 'fig'), options: tiles(opts.map(o => isoSVG(o))), answer: [opts.indexOf(right)], layout: 'tiles', explanation: `Count the cubes first: the shape has <b>${n}</b> cubes. Then look for a part that is easy to spot, like an "arm" or a cube on top, and follow where it goes when the shape turns.<br>One wrong option is the <b>mirror image</b> (you could only make it by reflecting the shape), and the others have a cube in a different place.` };
+  } },
+  { topic: '3D building blocks', style: 'GL', gen() {
+    const n = R.int(5, 6), T3 = randomBlocks(n, 1, 2); if (!T3 || !allVisible(T3)) return null;
+    // split the shape into two joined-up pieces
+    let p1 = null, p2 = null;
+    for (let t = 0; t < 60 && !p1; t++) {
+      const k = R.int(2, n - 2), a = [R.pick(T3)], sa = cset(a);
+      while (a.length < k) { const c = R.pick(a), d = R.pick(NB6), q = [c[0] + d[0], c[1] + d[1], c[2] + d[2]]; if (cset(T3).has(ckey(q)) && !sa.has(ckey(q))) { a.push(q); sa.add(ckey(q)); } }
+      const b = T3.filter(c => !sa.has(ckey(c)));
+      if (cconnected(b)) { p1 = a; p2 = b; }
+    }
+    if (!p1) return null;
+    const tk = cset(T3);
+    // Can these two pieces, turned and moved any way, fill the shape exactly?
+    const canMake = (A, B) => {
+      for (const f of ROT24) { const a = cnorm(A.map(f));
+        for (const t of T3) {
+          const off = [t[0] - a[0][0], t[1] - a[0][1], t[2] - a[0][2]], am = a.map(c => [c[0] + off[0], c[1] + off[1], c[2] + off[2]]);
+          if (!am.every(c => tk.has(ckey(c)))) continue;
+          const used = cset(am), left = T3.filter(c => !used.has(ckey(c)));
+          if (left.length === B.length && cconnected(left) && ccanon(left) === ccanon(B)) return true;
+        }
+      }
+      return false;
+    };
+    const pairKey = (A, B) => [ccanon(A), ccanon(B)].sort().join('#');
+    const UP = ROT24.filter(f => f([0, 0, 1])[2] === 1); // turns that keep the top on top
+    const upright = c => { for (let t = 0; t < 12; t++) { const o = cnorm(c.map(R.pick(UP))); if (allVisible(o)) return o; } return cnorm(c); };
+    const right = [upright(p1), upright(p2)], keys = new Set([pairKey(p1, p2)]), wrong = [];
+    for (let t = 0; t < 120 && wrong.length < 4; t++) {
+      const swapFirst = R.chance(0.5), keep = swapFirst ? p2 : p1, other = swapFirst ? p1 : p2;
+      const alt = R.chance(0.6) ? nudgeBlocks(other) || randomBlocks(other.length, 1, 1) : randomBlocks(other.length, 1, 1);
+      if (!alt || alt.length !== other.length) continue;
+      const k = pairKey(keep, alt); if (keys.has(k) || canMake(keep, alt)) continue;
+      keys.add(k); wrong.push([upright(keep), upright(alt)]);
+    }
+    if (wrong.length < 4) return null;
+    const opts = R.shuffle([right, ...wrong]);
+    const draw = ([A, B]) => isoSVG(A, 50, 100, 0, 0, 10.5) + isoSVG(B, 50, 100, 50, 0, 10.5);
+    return { prompt: 'Which pair of blocks can be put together to make the shape on the left?', visual: box(frameBox(isoSVG(T3)), 100, 100, 'fig'), options: tiles(opts.map(draw)), answer: [opts.indexOf(right)], layout: 'tiles', explanation: `The shape is made of <b>${n}</b> cubes, and every pair has ${n} cubes in total, so counting is not enough. Look at each block in turn and find where it fits in the shape; then check that the other block fills exactly the gap that is left.<br>The correct pair has a block of ${p1.length} cubes and a block of ${p2.length} cubes. In the other pairs, one block has a different shape, so it leaves a gap that the other block cannot fill.` };
+  } },
+  { topic: '2D views of 3D shapes', style: 'GL / Quest', gen() {
+    // a block shape with a height map on a small floor plan
+    const w = R.int(2, 3), d = R.int(2, 3), cubes = [];
+    for (let x = 0; x < w; x++) for (let y = 0; y < d; y++) { const ht = R.pick([0, 1, 1, 2, 2, 3]); for (let z = 0; z < ht; z++) cubes.push([x, y, z]); }
+    if (cubes.length < 4 || !cconnected(cubes) || !allVisible(cubes)) return null;
+    const side = R.pick(['front', 'side']);
+    // Looking at the +y face (front, arrow from bottom right) the viewer's right is -x.
+    // Looking at the +x face (side, arrow from bottom left) the viewer's right is +y.
+    const view = (cs, which) => { const s = new Set(cs.map(([x, y, z]) => which === 'front' ? `${-x},${z}` : which === 'side' ? `${y},${z}` : `${x},${y}`)); return [...s].map(k => k.split(',').map(Number)); };
+    const vkey = v => cellsKey(v.map(([h, z]) => [h, -z]));
+    const vsvg = v => cellsSVG(v.map(([h, z]) => [h, -z]), 15);
+    const right = view(cubes, side), other = view(cubes, side === 'front' ? 'side' : 'front');
+    const cands = [right.map(([h, z]) => [-h, z]), other, other.map(([h, z]) => [-h, z]), view(cubes, 'top').map(([a, b]) => [a, -b])];
+    // also: the right view with one square added or taken away
+    for (let t = 0; t < 6; t++) { const v = right.slice(); if (R.chance(0.5) && v.length > 2) { v.splice(R.int(0, v.length - 1), 1); } else { const [h, z] = R.pick(v); v.push([h + R.pick([-1, 1]), z]); } cands.push(v); }
+    const p = pickDistinct(right, cands, vkey); if (!p) return null;
+    // draw the shape with an arrow showing which way we look
+    const arr = (x1, y1, x2, y2) => { const L3 = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L3, uy = (y2 - y1) / L3, bx = x2 - ux * 11, by = y2 - uy * 11;
+      return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round"/><polygon points="${x2},${y2} ${bx - uy * 7},${by + ux * 7} ${bx + uy * 7},${by - ux * 7}" fill="#e11d48"/>`; };
+    const arrow = side === 'front' ? arr(140, 136, 112, 120) : arr(10, 136, 38, 120);
+    const vis = `<svg viewBox="0 0 150 150" class="fig" style="max-width:170px"><rect x="1" y="1" width="148" height="148" fill="#fff" stroke="#111" stroke-width="1.5"/>${isoSVG(cubes, 110, 110, 20, 4)}${arrow}</svg>`;
+    return { prompt: `Which option shows what you would see if you looked at this shape <b>in the direction of the arrow</b>?`, visual: vis, options: tiles(p.opts.map(vsvg)), answer: p.answer, layout: 'tiles', explanation: `Imagine standing where the arrow starts and looking straight at the shape. You see a flat picture: for each column of cubes you see the <b>tallest</b> one, and cubes hidden behind others don't add anything.<br>Count the height of each column from ${side === 'front' ? 'left to right as you face it' : 'left to right as you face it'}. Watch out for the option that is the view from the <b>other side</b>, and for the one that is <b>back to front</b>.` };
+  } },
+  { topic: 'Cubes and nets', style: 'GL / Quest', gen() {
+    if (R.chance(0.35)) { // which net folds into a cube?
+      let good = null; for (let t = 0; t < 200 && !good; t++) { const c = randomHexomino(); if (foldNet(c)) good = c; }
+      if (!good) return null;
+      const bad = [], keys = new Set([netKey(good)]);
+      for (let t = 0; t < 400 && bad.length < 4; t++) { const c = randomHexomino(), k = netKey(c); if (!foldNet(c) && !keys.has(k) && Math.max(...c.map(q => q[0])) < 5 && Math.max(...c.map(q => q[1])) < 5) { keys.add(k); bad.push(c); } }
+      if (bad.length < 4) return null;
+      const opts = R.shuffle([good, ...bad]);
+      return { prompt: 'Which of these nets will fold to make a <b>cube</b>?', options: tiles(opts.map(c => netSVG(c, null, 14))), answer: [opts.indexOf(good)], layout: 'tiles', explanation: 'A cube net has 6 squares, and when it folds no two squares can land on the same face. Things that never work: a <b>2 × 2 block</b> of squares, or <b>more than 4 squares in a row</b>, or two squares that fold onto the same side.<br>Try folding in your head: pick one square as the bottom and fold the others up around it.' };
+    }
+    let net = null, f = null;
+    for (let t = 0; t < 200 && !f; t++) { net = randomHexomino(); f = foldNet(net); }
+    if (!f) return null;
+    const syms = R.shuffle(CUBESYM), symOf = face => syms[f[face]];
+    const views = cubeViews(f), triple = k => k.split('|').map(Number);
+    const right = triple(R.pick([...views]));
+    const opp = { top: 'bottom', bottom: 'top', n: 's', s: 'n', e: 'w', w: 'e' };
+    const oppCell = {}; for (const k of Object.keys(f)) oppCell[f[k]] = f[opp[k]];
+    const cands = [], seen = new Set([right.join('|')]);
+    for (let t = 0; t < 300 && cands.length < 4; t++) {
+      let c;
+      const v = triple(R.pick([...views]));
+      if (R.chance(0.5)) c = [v[0], v[2], v[1]]; // the two side faces swapped (a mirror image)
+      else { c = v.slice(); const i = R.int(0, 2), j = (i + R.int(1, 2)) % 3; c[i] = oppCell[c[j]]; } // two opposite faces side by side
+      if (new Set(c).size < 3) continue;
+      const k = c.join('|'); if (views.has(k) || seen.has(k)) continue;
+      seen.add(k); cands.push(c);
+    }
+    if (cands.length < 4) return null;
+    const opts = R.shuffle([right, ...cands]);
+    const draw = ([a, b, c]) => cubeSVG(syms[a], syms[b], syms[c]);
+    const pairs = Object.keys(f).filter(k => ['top', 'n', 'e'].includes(k)).map(k => `${SYMNAME[symOf(k)]} and ${SYMNAME[symOf(opp[k])]}`);
+    return { prompt: 'Which cube can be made from this net?', visual: box(netSVG(net, syms, 22, 130, 130), 130, 130, 'fig'), options: tiles(opts.map(draw)), answer: [opts.indexOf(right)], layout: 'tiles', explanation: `First find the faces that end up <b>opposite</b> each other: they can never be seen side by side on a cube. On this net the opposite pairs are: ${pairs.join('; ')}.<br>That rules out some options. For the rest, check the <b>order</b> of the three faces around the corner: some options show a mirror image, which the net cannot make.` };
+  } },
+  { topic: 'Fold along the line', style: 'GL / Quest', gen() {
+    // 6 × 5 grid with the fold line down the middle; the left half folds over onto the right half
+    const W = 6, H = 5, has = (cs, x, y) => cs.some(c => c[0] === x && c[1] === y);
+    let cells = null;
+    for (let t = 0; t < 100 && !cells; t++) {
+      const c = randomCells(R.int(6, 8), 6, 5); if (!c) continue;
+      const w = Math.max(...c.map(q => q[0])) + 1; if (w < 4) continue;
+      const sx = 3 - R.int(1, Math.min(3, w - 1)), sy = R.int(0, H - 1 - Math.max(...c.map(q => q[1])));
+      const m = c.map(([x, y]) => [x + sx, y + sy]);
+      if (m.some(([x]) => x < 0 || x >= W) || !m.some(([x]) => x < 3) || !m.some(([x]) => x >= 3)) continue;
+      cells = m;
+    }
+    if (!cells) return null;
+    const leftP = cells.filter(([x]) => x < 3), rightP = cells.filter(([x]) => x >= 3);
+    const union = cs => { const out = []; cs.forEach(c => { if (!has(out, c[0], c[1])) out.push(c); }); return out; };
+    const right = union([...rightP, ...leftP.map(([x, y]) => [5 - x, y])]);
+    const cands = [union([...rightP, ...leftP.map(([x, y]) => [x + 3, y])]), union([...rightP, ...leftP.map(([x, y]) => [5 - x, H - 1 - y])]), union([...leftP, ...rightP.map(([x, y]) => [5 - x, y])]), rightP, cells];
+    if (right.length > 2) { const v = right.slice(); v.splice(R.int(0, v.length - 1), 1); cands.push(v); }
+    const gkeyC = cs => cs.map(c => c.join(',')).sort().join(';');
+    const p = pickDistinct(right, cands.filter(c => c.length), gkeyC); if (!p) return null;
+    const vertical = R.chance(0.5), T2 = ([x, y]) => vertical ? [x, y] : [y, x], gw = vertical ? W : H, gh = vertical ? H : W;
+    const gridDraw = (cs, cs2 = 14, ox = 50 - gw * 7, oy = 50 - gh * 7) => {
+      let s = ''; for (let x = 0; x < gw; x++) for (let y = 0; y < gh; y++) s += `<rect x="${ox + x * cs2}" y="${oy + y * cs2}" width="${cs2}" height="${cs2}" fill="#fff" stroke="#e5e7eb" stroke-width="1"/>`;
+      return s + cs.map(T2).map(([x, y]) => `<rect x="${ox + x * cs2}" y="${oy + y * cs2}" width="${cs2}" height="${cs2}" fill="#9ca3af" stroke="#111" stroke-width="1.3"/>`).join('');
+    };
+    const ox = 50 - gw * 7, oy = 50 - gh * 7;
+    const line = vertical ? `<line x1="${ox + 42}" y1="${oy - 6}" x2="${ox + 42}" y2="${oy + gh * 14 + 6}" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 3"/>` : `<line x1="${ox - 6}" y1="${oy + 42}" x2="${ox + gw * 14 + 6}" y2="${oy + 42}" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 3"/>`;
+    const arrow = vertical ? `<path d="M${ox + 18} ${oy - 4} Q${ox + 42} ${oy - 18} ${ox + 64} ${oy - 4}" fill="none" stroke="#111" stroke-width="1.6" marker-end="url(#arrowhead)"/>` : `<path d="M${ox - 4} ${oy + 18} Q${ox - 18} ${oy + 42} ${ox - 4} ${oy + 64}" fill="none" stroke="#111" stroke-width="1.6" marker-end="url(#arrowhead)"/>`;
+    const vis = `<svg viewBox="-10 -14 120 120" class="fig" style="max-width:170px">${gridDraw(cells)}${line}${arrow}</svg>`;
+    return { prompt: `The shape is folded along the dashed line, in the direction of the arrow. Which option shows the shape <b>after folding</b>?`, visual: vis, options: tiles(p.opts.map(c => gridDraw(c))), answer: p.answer, layout: 'tiles', explanation: `The part on the ${vertical ? 'left' : 'top'} of the line flips over onto the ${vertical ? 'right' : 'bottom'}, like closing a book. Each square lands the <b>same distance</b> from the fold line on the other side (a reflection), and the part that was already on the ${vertical ? 'right' : 'bottom'} stays where it is.<br>Watch out for the option where the part has just been slid across instead of flipped.` };
+  } },
+  { topic: 'Connecting shapes', style: 'GL', gen() {
+    const A = randomCells(R.int(3, 4), 3, 3), B = randomCells(R.int(3, 4), 3, 3); if (!A || !B) return null;
+    const eA = R.pick(freeEdges(A)), eB = R.pick(freeEdges(B));
+    // Turn and move B so its marked edge meets A's marked edge.
+    const place = (Bc, eb, ea, mirror) => {
+      let b = Bc.map(([x, y]) => [x, y, 2]), d = eb[1];
+      if (mirror) { b = flipX(b); d = flipDir(d); }
+      let k = 0; while (d !== oppDir(ea[1]) && k < 4) { b = rotCW(b); d = rotDir(d); k++; }
+      const [ax, ay] = A[ea[0]], [dx, dy] = DIRS4[ea[1]], [bx, by] = b[eb[0]];
+      const moved = b.map(([x, y, c]) => [x + ax + dx - bx, y + ay + dy - by, c]);
+      if (moved.some(([x, y]) => A.some(q => q[0] === x && q[1] === y))) return null;
+      return [...A.map(([x, y]) => [x, y, 1]), ...moved];
+    };
+    const right = place(B, eB, eA, false); if (!right) return null;
+    const cands = [];
+    for (const e of freeEdges(A)) if (e[0] !== eA[0] || e[1] !== eA[1]) { const c = place(B, eB, e, false); if (c) cands.push(c); }
+    for (const e of freeEdges(B)) if (e[0] !== eB[0] || e[1] !== eB[1]) { const c = place(B, e, eA, false); if (c) cands.push(c); }
+    { const c = place(B, eB, eA, true); if (c) cands.push(c); }
+    const p = pickDistinct(right, cands, cellsKey); if (!p) return null;
+    // the question: A as it is, B turned another way, with the two edges marked
+    let bShow = B.map(([x, y]) => [x, y, 2]), dB = eB[1]; for (let k = R.int(1, 3); k > 0; k--) { bShow = rotCW(bShow); dB = rotDir(dB); }
+    const mark = (cells, i, d, ox, oy, cs) => { const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1])), x1 = Math.max(...cells.map(c => c[0])), y1 = Math.max(...cells.map(c => c[1]));
+      const bx = ox + 50 - (x1 - x0 + 1) * cs / 2, by = oy + 50 - (y1 - y0 + 1) * cs / 2, [cx, cy] = cells[i];
+      const mx = bx + (cx - x0 + 0.5 + DIRS4[d][0] * 0.5) * cs, my = by + (cy - y0 + 0.5 + DIRS4[d][1] * 0.5) * cs;
+      return `<circle cx="${mx}" cy="${my}" r="4.5" fill="#e11d48" stroke="#fff" stroke-width="1.5"/>`; };
+    const vis = `<svg viewBox="0 0 210 100" class="fig" style="max-width:240px"><rect x="2" y="2" width="206" height="96" fill="#fff" stroke="#111" stroke-width="1.5"/>${cellsSVG(A.map(([x, y]) => [x, y, 1]), 16)}${mark(A, eA[0], eA[1], 0, 0, 16)}<text x="105" y="58" font-size="20" text-anchor="middle">+</text>${cellsSVG(bShow, 16, 100, 100, 110, 0)}${mark(bShow, eB[0], dB, 110, 0, 16)}</svg>`;
+    return { prompt: 'The two shapes are joined so that the <b>edges marked with dots</b> meet. The white shape can be turned but not flipped over. Which option shows the joined shape?', visual: vis, options: tiles(p.opts.map(c => cellsSVG(c, 13))), answer: p.answer, layout: 'tiles', explanation: 'Keep the grey shape still. Turn the white shape until its marked edge faces the grey shape\'s marked edge, then slide them together so the two dots touch.<br>Check the options: in the wrong ones the white shape is joined at a different edge, or it has been flipped over (a mirror image).' };
+  } },
+  { topic: 'Hidden shape', style: 'GL / Quest', gen() {
+    const target = strokes([R.int(0, 1), R.int(0, 1)], R.int(3, 4), 3); if (!target) return null;
+    const tn = segsNorm(target), tw = Math.max(...tn.map(s => Math.max(s[0], s[2]))), th = Math.max(...tn.map(s => Math.max(s[1], s[3])));
+    if (tw < 1 || th < 1) return null;
+    const mirrorT = new Set(tn.map(s => segKey([tw - s[0], s[1]], [tw - s[2], s[3]]))), turnT = new Set(tn.map(s => segKey([th - s[1], s[0]], [th - s[3], s[2]])));
+    const embed = shapeSegs => { // put a shape somewhere in a 4 × 4 grid and add extra lines
+      const n = segsNorm(shapeSegs), w = Math.max(...n.map(s => Math.max(s[0], s[2]))), h = Math.max(...n.map(s => Math.max(s[1], s[3])));
+      if (w > 4 || h > 4) return null;
+      const dx = R.int(0, 4 - w), dy = R.int(0, 4 - h), fig = new Set(n.map(s => segKey([s[0] + dx, s[1] + dy], [s[2] + dx, s[3] + dy])));
+      for (let k = R.int(3, 4); k > 0; k--) { const extra = strokes([R.int(0, 4), R.int(0, 4)], 2, 4, [1, 2, 3]); if (extra) extra.forEach(e => fig.add(e)); }
+      return fig;
+    };
+    const right = embed(target); if (!right || !containsShape(right, target)) return null;
+    const wrong = [];
+    for (let t = 0; t < 60 && wrong.length < 4; t++) {
+      let base;
+      const r = R.int(0, 2);
+      if (r === 0) base = mirrorT; else if (r === 1) base = turnT;
+      else { const s = new Set(tn.map(q => segKey([q[0], q[1]], [q[2], q[3]]))), arr = [...s]; arr.splice(R.int(0, arr.length - 1), 1); base = new Set(arr); const more = strokes([R.int(0, 2), R.int(0, 2)], 1, 3); if (more) more.forEach(e => base.add(e)); }
+      const fig = embed(base);
+      if (fig && !containsShape(fig, target)) wrong.push(fig);
+    }
+    if (wrong.length < 4) return null;
+    const opts = R.shuffle([right, ...wrong]);
+    return { prompt: 'In which option is the shape on the left <b>hidden</b>? It is the same size and the same way round.', visual: box(frameBox(segsSVG(target, 20)), 100, 100, 'fig'), options: tiles(opts.map(f => segsSVG(f, 20, 100, 100, 1.8))), answer: [opts.indexOf(right)], layout: 'tiles', explanation: 'Pick out a distinctive part of the shape, such as a sloping line or a corner, and look for it in each option. Then check that <b>every</b> line of the shape is there, at the same length and angle.<br>Some options hide a <b>mirror image</b> or a <b>turned</b> copy of the shape instead; those don\'t count.' };
+  } }
+);
+
+/* ===== NVR: Complete the pair, harder style (added 20 Dec 2026) =====
+   Like the real papers: a few straight lines cross in the middle, with shapes on the ends
+   (arrowhead, dot, square, diamond). Two things change from the first figure to the second:
+   the whole figure turns or flips, AND the end shapes change (one kind becomes another, two kinds
+   swap, or every shape moves to the other end of its line).
+   The generator tries every possible pair of changes and keeps the question only if exactly one
+   answer fits, so a question can never have two right answers. */
+
+// A figure: { lines: [0, 45, 90, 135] (directions through the middle), ends: { direction: shape } }.
+// Directions are in degrees, anticlockwise, 0 = pointing right. Each line has ends at a and a + 180.
+const PEND = ['arrow', 'dot', 'square', 'diamond'];
+const PENDNAME = { arrow: 'arrowheads', dot: 'dots', square: 'squares', diamond: 'diamonds' };
+const md = a => ((a % 360) + 360) % 360;
+const pairKeyF = f => [...f.lines].map(md).map(a => a % 180).sort((a, b) => a - b).join(',') + '|' + Object.keys(f.ends).map(Number).sort((a, b) => a - b).map(d => d + f.ends[d]).join(',');
+// Turns and flips of the whole figure (quarter turns only, so a square stays a square).
+const PGEO = [
+  { id: 'r90', name: 'turns <b>90° anticlockwise</b>', f: a => a + 90 },
+  { id: 'r180', name: 'turns <b>180°</b> (a half turn)', f: a => a + 180 },
+  { id: 'r270', name: 'turns <b>90° clockwise</b>', f: a => a + 270 },
+  { id: 'fv', name: 'is <b>reflected in a vertical mirror line</b> (flipped left to right)', f: a => 180 - a },
+  { id: 'fh', name: 'is <b>reflected in a horizontal mirror line</b> (flipped upside down)', f: a => -a }
+];
+const pgeo = (fig, g) => { const ends = {}; for (const d of Object.keys(fig.ends)) ends[md(g.f(Number(d)))] = fig.ends[d]; return { lines: fig.lines.map(a => md(g.f(a)) % 180), ends }; };
+// Changes to the end shapes.
+function pdeco(fig, d) {
+  const ends = {};
+  for (const k of Object.keys(fig.ends)) {
+    const s = fig.ends[k];
+    if (d.t === 'replace') ends[k] = s === d.a ? d.b : s;
+    else if (d.t === 'swap') ends[k] = s === d.a ? d.b : s === d.b ? d.a : s;
+    else if (d.t === 'opp') ends[md(Number(k) + 180)] = s;
+  }
+  if (d.t === 'opp' && Object.keys(fig.ends).some(k => fig.ends[md(Number(k) + 180)])) return null; // both ends shaped: "move to the other end" makes no sense
+  return { lines: fig.lines.slice(), ends };
+}
+const PDECO = [{ t: 'opp' }];
+for (const a of PEND) for (const b of PEND) if (a !== b) { PDECO.push({ t: 'replace', a, b }); if (a < b) PDECO.push({ t: 'swap', a, b }); }
+const decoName = d => d.t === 'opp' ? 'each shape on the end of a line <b>moves to the other end</b> of the same line' : d.t === 'replace' ? `the <b>${PENDNAME[d.a]} become ${PENDNAME[d.b]}</b>` : `the <b>${PENDNAME[d.a]} and ${PENDNAME[d.b]} swap places</b>`;
+function randomPairFig() {
+  const lines = R.sample([0, 45, 90, 135], R.int(2, 3)), dirs = lines.flatMap(a => [a, a + 180]).map(md), ends = {};
+  for (const d of R.sample(dirs, R.int(3, Math.min(4, dirs.length)))) ends[d] = R.pick(PEND);
+  return { lines, ends };
+}
+// Draw a figure in a 100 × 100 box (y goes down on screen, so angles are flipped).
+function pairFigSVG(fig) {
+  const c = 50, r = 36, P = (a, rr) => [c + rr * Math.cos(a * Math.PI / 180), c - rr * Math.sin(a * Math.PI / 180)];
+  let s = fig.lines.map(a => { const [x1, y1] = P(a, r), [x2, y2] = P(a + 180, r); return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#111" stroke-width="2"/>`; }).join('');
+  for (const k of Object.keys(fig.ends)) {
+    const a = Number(k), [x, y] = P(a, r), sh = fig.ends[k];
+    if (sh === 'dot') s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#111"/>`;
+    else if (sh === 'square') s += `<rect x="${(x - 5.5).toFixed(1)}" y="${(y - 5.5).toFixed(1)}" width="11" height="11" fill="#111"/>`;
+    else if (sh === 'diamond') s += `<polygon points="${x.toFixed(1)},${(y - 7.5).toFixed(1)} ${(x + 7.5).toFixed(1)},${y.toFixed(1)} ${x.toFixed(1)},${(y + 7.5).toFixed(1)} ${(x - 7.5).toFixed(1)},${y.toFixed(1)}" fill="#111"/>`;
+    else { const [tx, ty] = P(a, r + 4), [b1x, b1y] = P(a + 12, r - 9), [b2x, b2y] = P(a - 12, r - 9); s += `<polygon points="${tx.toFixed(1)},${ty.toFixed(1)} ${b1x.toFixed(1)},${b1y.toFixed(1)} ${b2x.toFixed(1)},${b2y.toFixed(1)}" fill="#111"/>`; }
+  }
+  return s;
+}
+
+QB.nvr.push(
+  { topic: 'Analogies: lines and shapes', style: 'GL / Quest', gen() {
+    const A = randomPairFig(), C = randomPairFig();
+    const g = R.pick(PGEO), d = R.pick(PDECO), B = pdeco(pgeo(A, g), d); if (!B) return null;
+    // The shape change must be visible in both pairs (e.g. A and C must both have the shape that changes).
+    const has = (f, s) => Object.values(f.ends).includes(s);
+    if (d.t !== 'opp' && (!has(A, d.a) || !has(C, d.a))) return null;
+    if (d.t === 'swap' && !(has(A, d.b) || has(C, d.b))) return null;
+    // Every pair of changes that turns A into B must give the same answer for C.
+    const answers = new Set(), fits = [];
+    for (const g2 of PGEO) for (const d2 of PDECO) {
+      const b = pdeco(pgeo(A, g2), d2); if (!b || pairKeyF(b) !== pairKeyF(B)) continue;
+      const c = pdeco(pgeo(C, g2), d2); if (!c) return null;
+      answers.add(pairKeyF(c)); fits.push([g2, d2]);
+    }
+    if (answers.size !== 1) return null;
+    const right = pdeco(pgeo(C, g), d);
+    // Both changes must matter for C.
+    if ([pairKeyF(C), pairKeyF(pgeo(C, g)), pairKeyF(pdeco(C, d) || C)].includes(pairKeyF(right))) return null;
+    // Wrong options: only one of the two changes, the wrong turn or flip, or the wrong shape change.
+    const cands = [pgeo(C, g), pdeco(C, d)];
+    for (const g2 of PGEO) if (g2 !== g) cands.push(pdeco(pgeo(C, g2), d));
+    for (const d2 of R.sample(PDECO.filter(x => x !== d), 6)) cands.push(pdeco(pgeo(C, g), d2));
+    const p = pickDistinct(right, cands.filter(Boolean), pairKeyF); if (!p) return null;
+    const vis = `<svg viewBox="0 0 470 100" class="fig" style="max-width:470px">${frameBox(pairFigSVG(A))}<text x="112" y="58" font-size="22">→</text><g transform="translate(130 0)">${frameBox(pairFigSVG(B))}</g><line x1="245" y1="10" x2="245" y2="90" stroke="#9ca3af"/><g transform="translate(260 0)">${frameBox(pairFigSVG(C))}</g><text x="372" y="58" font-size="22">→</text><text x="410" y="64" font-size="36">?</text></svg>`;
+    return { prompt: 'Look at how the first figure changes to become the second. Which option shows the third figure changed <b>in the same way</b>?', visual: vis, options: tiles(p.opts.map(pairFigSVG)), answer: p.answer, layout: 'tiles', explanation: `Two things happen from the first figure to the second:<br>1. The whole figure ${g.name}.<br>2. ${decoName(d)[0].toUpperCase() + decoName(d).slice(1)}.<br>Do both to the third figure. Tip: check one change at a time and cross out the options that don't match. Some options only make one of the two changes.` };
+  } }
+);
+
 /* ===== MATHS WITH DIAGRAMS =====
    Question types from the "11+ Maths Questions with Diagrams" revision sheet.
    Each one draws its own diagram and makes new numbers every time.
@@ -3020,19 +3637,41 @@ const SYLLABUS = {
     { id: 'logic', name: 'Logic', about: 'Ordering, dates and true-or-false statements',
       types: ['Logic: ordering', 'Logic: days and dates', 'Logic statements'] }
   ],
+  // NVR is arranged in four main sections (group), like the 11+ practice sites.
   nvr: [
-    { id: 'series', name: 'Sequences', about: 'What comes next in a series of shapes',
+    { id: 'oddone', group: 'sim', name: 'Odd one out', about: 'Four figures share something; find the one that doesn\'t', types: ['Odd one out'] },
+    { id: 'liketwo', group: 'sim', name: 'Find the figure like the first two', about: 'Spot what two figures have in common', types: ['Like the first two'] },
+    { id: 'similar', group: 'sim', name: 'Find the figure like the first three', about: 'Spot what three figures have in common', types: ['Which belongs to the group'] },
+    { id: 'series', group: 'psg', name: 'Complete the series', about: 'What comes next in a series of shapes',
       types: ['Series: rotation and shading', 'Series: counting', 'Series: moving parts'] },
-    { id: 'matrices', name: 'Matrices', about: 'Completing a grid of shapes',
-      types: ['Matrices (2 × 2)', 'Matrices (3 × 3)'] },
-    { id: 'similar', name: 'Analogies and groups', about: 'Odd one out, analogies and spotting what belongs',
-      types: ['Analogies', 'Odd one out', 'Which belongs to the group'] },
-    { id: 'spatial', name: 'Rotation, reflection and folding', about: 'Turning, mirroring and folding shapes',
-      types: ['Rotating grids', 'Reflections', 'Rotation match', 'Fold and punch'] },
-    { id: 'nvrcodes', name: 'Codes', about: 'Letters that stand for shapes and shading',
-      types: ['Codes'] }
+    { id: 'matrices', group: 'psg', name: 'Complete the grid', about: 'Fill the gap in a grid of shapes', types: ['Matrices (2 × 2)', 'Matrices (3 × 3)'] },
+    { id: 'pairs', group: 'psg', name: 'Complete the pair', about: 'Change a shape in the same way as the first pair', types: ['Analogies', 'Analogies: lines and shapes'] },
+    { id: 'vcode', group: 'codes', name: 'Vertical code', about: 'Three-letter codes for shape, shading and border', types: ['Vertical code'] },
+    { id: 'nvrcodes', group: 'codes', name: 'Horizontal code', about: 'Two-letter codes for shape and shading', types: ['Codes'] },
+    { id: 'rot3d', group: 'spatial', name: '3D rotation', about: 'The same block shape turned around', types: ['3D rotation'] },
+    { id: 'blocks', group: 'spatial', name: '3D building blocks', about: 'Which blocks build the shape', types: ['3D building blocks'] },
+    { id: 'views', group: 'spatial', name: '2D views of 3D shapes', about: 'What a block shape looks like from one side', types: ['2D views of 3D shapes'] },
+    { id: 'nets', group: 'spatial', name: 'Cubes and nets', about: 'Folding flat nets into cubes', types: ['Cubes and nets'] },
+    { id: 'foldline', group: 'spatial', name: 'Fold along the line', about: 'Fold part of a shape over a line', types: ['Fold along the line'] },
+    { id: 'punch', group: 'spatial', name: 'Fold and punch', about: 'Fold paper, punch holes, unfold', types: ['Fold and punch'] },
+    { id: 'connect', group: 'spatial', name: 'Connecting shapes', about: 'Join two shapes at the marked edges', types: ['Connecting shapes'] },
+    { id: 'hidden', group: 'spatial', name: 'Hidden shape', about: 'Find a shape hidden inside a figure', types: ['Hidden shape'] },
+    { id: 'spatial', group: 'spatial', name: 'Rotations and reflections', about: 'Turning and mirroring shapes', types: ['Rotating grids', 'Reflections', 'Rotation match'] }
   ]
 };
+
+// The main sections a subject's topics are grouped into (only NVR has them so far).
+const GROUPS = {
+  nvr: [
+    { id: 'sim', name: 'Similarities and differences' },
+    { id: 'psg', name: 'Pairs, series and grids' },
+    { id: 'codes', name: 'Codes' },
+    { id: 'spatial', name: 'Spatial reasoning' }
+  ]
+};
+const findGroup = (subject, id) => (GROUPS[subject] || []).find(g => g.id === id) || null;
+// All the question types in one section.
+const groupTypes = (subject, id) => (SYLLABUS[subject] || []).filter(a => a.group === id).flatMap(a => a.types);
 
 // The syllabus topic (area) that a question type belongs to, e.g. areaOf('maths', 'Ratio') → the Ratio and proportion area.
 function areaOf(subject, typeName) {
@@ -3430,12 +4069,16 @@ function topicPicker(subject) {
   S.tab = 'practice';
   const sub = SUBJECTS[subject], st = subjectStats(subject), t = loadTopics(), today = dayNumber();
   const ago = d => d === today ? 'today' : d === today - 1 ? 'yesterday' : `${today - d} days ago`;
-  const rows = SYLLABUS[subject].map(a => {
+  const row = a => {
     const r = t[subject + '|' + a.id], pct = r ? Math.round(r.right / r.done * 100) : 0;
     const badge = !r ? '<span class="tbadge new">Not tried yet</span>' : r.done >= 20 && pct >= 85 ? '<span class="tbadge strong">Strong</span>' : pct >= 60 ? '<span class="tbadge good">Getting there</span>' : '<span class="tbadge learn">Keep practising</span>';
     return `<button class="topic" data-area="${a.id}"><span class="tmain"><b>${a.name}</b><small>${a.about}</small>
       ${r ? `<span class="tstats">${r.done} answered · ${pct}% right · last practised ${ago(r.lastDay)}</span><span class="tbar"><span style="width:${pct}%"></span></span>` : ''}</span>${badge}</button>`;
-  }).join('');
+  };
+  // Subjects with sections (NVR) show a heading and a "Mixed" button for each section.
+  const rows = GROUPS[subject] ? GROUPS[subject].map(gr => `<h2 class="tgroup">${gr.name}</h2>
+    <button class="topic mixed small" data-group="${gr.id}"><span class="tmain"><b>Mixed: ${gr.name.toLowerCase()}</b><small>Questions from every topic in this section</small></span><span class="go">${ICONS.arrow}</span></button>
+    ${SYLLABUS[subject].filter(a => a.group === gr.id).map(row).join('')}`).join('') : SYLLABUS[subject].map(row).join('');
   $app.innerHTML = `
   <header class="top"><button class="btn ghost iconbtn" id="back" aria-label="Back to Practice">${ICONS.back}</button><div><h1>${sub.name}</h1><p>Level ${st.level} · ${st.right} correct answers so far · choose a topic</p></div></header>
   <main class="tabbody">
@@ -3445,6 +4088,7 @@ function topicPicker(subject) {
   on('back', () => home('practice'));
   on('mixed', () => startPractice('subject', subject));
   $app.querySelectorAll('[data-area]').forEach(b => b.onclick = () => startPractice('topic', subject, b.dataset.area));
+  $app.querySelectorAll('[data-group]').forEach(b => b.onclick = () => startPractice('group', subject, b.dataset.group));
   window.scrollTo(0, 0);
 }
 
@@ -3839,6 +4483,16 @@ function startPractice(mode = 'daily', subject = null, areaId = null) {
   } else if (mode === 'subject') {
     const review = makeReviewQuestions(R.shuffle(due.filter(d => d.s === subject)).slice(0, 3));
     queue = review.concat(buildTest(PRACTICE_SIZE - review.length, [subject], testOpts()));
+  } else if (mode === 'group') {
+    // One main section (e.g. NVR Spatial reasoning): go round all its topics.
+    const types = groupTypes(subject, areaId); if (!types.length) return;
+    const fits = genPool(subject, testOpts()).filter(g => types.includes(g.topic));
+    const gens = R.shuffle(fits.length ? [...new Set(fits)] : QB[subject].filter(g => types.includes(g.topic)));
+    queue = makeReviewQuestions(R.shuffle(due.filter(d => d.s === subject && types.includes(d.gen.topic))).slice(0, 2));
+    for (let tries = 0; queue.length < PRACTICE_SIZE && tries < 200; tries++) {
+      const q = makeQuestion(subject, gens[tries % gens.length]);
+      if (q) queue.push(q);
+    }
   } else if (mode === 'topic') {
     const area = findArea(subject, areaId); if (!area) return;
     // The question types in this topic that suit the chosen exam and level (or all of them, if none do).
@@ -3869,6 +4523,7 @@ function makeReviewQuestions(topics) {
 }
 function practiceName() {
   if (practice.mode === 'topic') { const a = findArea(practice.subject, practice.areaId); return a ? a.name : 'Topic practice'; }
+  if (practice.mode === 'group') { const g = findGroup(practice.subject, practice.areaId); return g ? 'Mixed: ' + g.name : 'Mixed practice'; }
   return practice.mode === 'mistakes' ? 'Fix my mistakes' : practice.mode === 'subject' ? SUBJECTS[practice.subject].name + ' practice' : 'Daily practice';
 }
 
