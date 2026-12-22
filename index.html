@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FmUz3Q7fN265PbmHQGW4StISWvuQ33Zz7FD1TuEWWlk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/3TemWTq9B6VvN9bAgx07aZ8hzvUxxsfw/O65euF0B4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11+ Practice Tests</title>
 <meta name="claude:search" content="An interactive 11 plus practice test app for children preparing for UK grammar school entrance exams. Pick subjects and how many questions, take a randomly generated multiple-choice test in GL Assessment and Quest style, then hand it in to see each answer marked right or wrong with a worked explanation. Covers maths, English, verbal reasoning and non-verbal reasoning, with an optional exam-pace timer and score history.">
@@ -499,6 +499,19 @@ small.eyebrowless{font-size:13px;font-weight:600}
   .testside #go{position:fixed;left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));width:auto;z-index:35}
   .testgrid{padding-bottom:84px}
 }
+/* ===== CUBES AND 3D SHAPES ===== */
+.layers{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;justify-content:center;margin:12px 0;padding:12px;background:#fff;border-radius:12px}
+.layers figure{margin:0;text-align:center;flex:0 1 130px}
+.layers .fig{margin-bottom:6px}
+.layers figcaption{font-size:14px;color:var(--ink)}
+.explore{display:block;margin:12px auto;color:#3730A3;background:#EEF2FF;border-color:#C7D2FE}
+.explorer{max-height:calc(100vh - 32px);overflow-y:auto;text-align:center}
+.explorer h2{margin-top:0}
+.explorer p{margin:4px 0 8px;font-size:15px}
+.explorer .stage{height:min(300px,42vh);display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;background:#F8FAFF;border-radius:14px;padding:10px;margin-bottom:12px}
+.explorer .stage svg{width:100%;height:100%;max-height:100%;min-height:0}
+.explorer .row{justify-content:center}
+.explorer .wide{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -3584,6 +3597,245 @@ QB.maths.push(
   } }
 );
 
+/* ===== CUBES AND 3D SHAPES (added 22 Dec 2026) =====
+   One new practice topic, "Cubes and 3D shapes", in Maths and in NVR. Nothing older is changed.
+   Many children find it hard to picture the cubes they cannot see, so this file also has:
+   - layerStrip(): a picture in the explanation that takes the shape apart, layer by layer;
+   - the 3D explorer: a pop-up where the child turns the shape and pulls its layers apart.
+   A shape is a list of cubes [x, y, z], as in nvr_more.js: z goes up. */
+
+// One colour per layer, bottom layer first: [top of the cube, one side, other side].
+const LAYERCOL = [['#BFDBFE', '#60A5FA', '#93C5FD'], ['#A7F3D0', '#34D399', '#6EE7B7'], ['#FDE68A', '#FBBF24', '#FCD34D'], ['#FECDD3', '#FB7185', '#FDA4AF'], ['#DDD6FE', '#A78BFA', '#C4B5FD']];
+const PLAINCOL = ['#ffffff', '#b8bec8', '#dfe3e8'];
+
+// Draw cubes seen from any direction. turn = degrees round the shape (45 = the usual view),
+// gap = space between the layers, colour = colour the layers. Returns a whole <svg>.
+function drawCubes(cubes, { turn = 45, gap = 0, colour = false, maxW = 260, unit = 30, fixed = false, label = 'A shape made of cubes' } = {}) {
+  const t = turn * Math.PI / 180, fx = Math.cos(t), fy = Math.sin(t), sp = Math.sqrt(1 / 3), cp = Math.sqrt(2 / 3);
+  const max = [0, 1, 2].map(i => Math.max(...cubes.map(c => c[i])) + 1), cx = max[0] / 2, cy = max[1] / 2;
+  const P = (x, y, z) => { const a = x - cx, b = y - cy; return [(-a * fy + b * fx) * unit, ((a * fx + b * fy) * sp - z * cp) * unit]; };
+  const has = cset(cubes), pts = [];
+  const far = c => (c[0] * fx + c[1] * fy) * cp + c[2] * (1 + gap) * sp; // cubes nearer to you are drawn later
+  const poly = (ps, fill) => { const q = ps.map(p => P(...p)); pts.push(...q); return `<polygon points="${q.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="${fill}" stroke="#1f2937" stroke-width="1.4" stroke-linejoin="round"/>`; };
+  let g = '';
+  for (const [x, y, z0] of cubes.slice().sort((a, b) => far(a) - far(b))) {
+    const z = z0 * (1 + gap), col = colour ? LAYERCOL[z0 % LAYERCOL.length] : PLAINCOL, X = fx > 0 ? x + 1 : x, Y = fy > 0 ? y + 1 : y;
+    if (Math.abs(fx) > 0.01 && !has.has(ckey([fx > 0 ? x + 1 : x - 1, y, z0]))) g += poly([[X, y, z], [X, y + 1, z], [X, y + 1, z + 1], [X, y, z + 1]], col[1]);
+    if (Math.abs(fy) > 0.01 && !has.has(ckey([x, fy > 0 ? y + 1 : y - 1, z0]))) g += poly([[x, Y, z], [x + 1, Y, z], [x + 1, Y, z + 1], [x, Y, z + 1]], col[2]);
+    if (gap > 0.01 || !has.has(ckey([x, y, z0 + 1]))) g += poly([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], col[0]);
+  }
+  let x0, y0, w, h;
+  if (fixed) { // the same frame whichever way the shape is turned, so it does not jump about
+    const r = Math.hypot(cx, cy) * unit, up = (max[2] + gap * (max[2] - 1)) * cp * unit;
+    x0 = -r - 6; w = 2 * r + 12; y0 = -r * sp - up - 6; h = 2 * r * sp + up + 12;
+  } else {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    x0 = Math.min(...xs) - 4; y0 = Math.min(...ys) - 4; w = Math.max(...xs) - x0 + 4; h = Math.max(...ys) - y0 + 4;
+  }
+  return `<svg viewBox="${[x0, y0, w, h].map(v => v.toFixed(1)).join(' ')}" class="fig" role="img" aria-label="${label}" style="max-width:${Math.round(Math.min(maxW, w))}px">${g}</svg>`;
+}
+// All the cubes in an a × b × c cuboid.
+function cuboid(a, b, c) { const out = []; for (let x = 0; x < a; x++) for (let y = 0; y < b; y++) for (let z = 0; z < c; z++) out.push([x, y, z]); return out; }
+// How many cubes are in each layer, bottom first.
+const layerCounts = cubes => { const n = []; cubes.forEach(c => { n[c[2]] = (n[c[2]] || 0) + 1; }); return n; };
+// The shape taken apart: one small picture for each layer, with its number of cubes.
+function layerStrip(cubes) {
+  const n = layerCounts(cubes);
+  return `<div class="layers">${n.map((k, z) => `<figure>${drawCubes(cubes.filter(c => c[2] === z).map(c => [c[0], c[1], 0]), { unit: 17, maxW: 130 }).replace(/#ffffff/g, LAYERCOL[z % 5][0]).replace(/#b8bec8/g, LAYERCOL[z % 5][1]).replace(/#dfe3e8/g, LAYERCOL[z % 5][2])}<figcaption>${z === 0 ? 'Bottom layer' : z === n.length - 1 ? 'Top layer' : 'Layer ' + (z + 1)}: <b>${k}</b></figcaption></figure>`).join('')}</div>`;
+}
+// A stack of cubes in a corner. Heights never go up as you come forward, so the top of every
+// column can be seen and the number of cubes can always be worked out from the picture.
+function cornerStack(w, d, h) {
+  const H = [];
+  for (let x = 0; x < w; x++) { H.push([]); for (let y = 0; y < d; y++) { const m = Math.min(x ? H[x - 1][y] : h, y ? H[x][y - 1] : h); H[x].push(x || y ? R.int(Math.max(0, m - 2), m) : h); } }
+  if (!H[w - 1][0] || !H[0][d - 1]) return null; // must be the full width and depth
+  const cubes = []; H.forEach((r, x) => r.forEach((n, y) => { for (let z = 0; z < n; z++) cubes.push([x, y, z]); }));
+  return cubes.length === w * d * h ? null : { H, cubes };
+}
+// Cubes with at least one face you can see from the usual view.
+const seenCubes = cubes => { const s = cset(cubes); return cubes.filter(([x, y, z]) => !s.has(ckey([x + 1, y, z])) || !s.has(ckey([x, y + 1, z])) || !s.has(ckey([x, y, z + 1]))).length; };
+const NOGAPS = '<br><small>Some cubes are hidden. There are no gaps: every cube sits on the floor or on another cube.</small>';
+const pos = (l, ans) => l.filter(x => x > 0 && x !== ans && Number.isInteger(x));
+
+/* ---------- prisms and pyramids ---------- */
+const SOLIDS = [
+  { name: 'cube', n: 4, prism: true, h: 1.42 }, { name: 'cuboid', n: 4, prism: true, h: 2.3 },
+  { name: 'triangular prism', n: 3, prism: true, h: 2 }, { name: 'pentagonal prism', n: 5, prism: true, h: 1.8 }, { name: 'hexagonal prism', n: 6, prism: true, h: 1.8 },
+  { name: 'triangular-based pyramid', n: 3, prism: false, h: 1.8 }, { name: 'square-based pyramid', n: 4, prism: false, h: 1.8 }, { name: 'pentagonal-based pyramid', n: 5, prism: false, h: 1.9 }
+].map(s => ({ ...s, faces: s.prism ? s.n + 2 : s.n + 1, edges: s.prism ? 3 * s.n : 2 * s.n, vertices: s.prism ? 2 * s.n : s.n + 1 }));
+// Draw a solid; edges at the back are dashed.
+function solidSVG(s) {
+  const V = [], ring = z => { for (let i = 0; i < s.n; i++) { const a = (i / s.n) * 2 * Math.PI + (s.n === 4 ? 0.42 : 0.3); V.push([Math.cos(a), Math.sin(a), z]); } };
+  ring(0); if (s.prism) ring(s.h); else V.push([0, 0, s.h]);
+  const ids = [...Array(s.n).keys()], nx = i => (i + 1) % s.n;
+  const faces = [ids.slice().reverse(), ...ids.map(i => s.prism ? [i, nx(i), nx(i) + s.n, i + s.n] : [i, nx(i), s.n])]; if (s.prism) faces.push(ids.map(i => i + s.n));
+  const p = 0.42, P = ([x, y, z]) => [x * 60, (-y * Math.sin(p) - z * Math.cos(p)) * 60]; // the viewer is at -y, looking slightly down
+  const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const shown = faces.map(f => { const m = cross(sub(V[f[1]], V[f[0]]), sub(V[f[2]], V[f[1]])); return -m[1] * Math.cos(p) + m[2] * Math.sin(p) > 0; });
+  const edges = {}; faces.forEach((f, k) => f.forEach((v, i) => { const e = [v, f[(i + 1) % f.length]].sort((a, b) => a - b).join('-'); edges[e] = edges[e] || shown[k]; }));
+  const q = V.map(P), ln = e => { const [a, b] = e.split('-').map(Number); return `<line x1="${q[a][0].toFixed(1)}" y1="${q[a][1].toFixed(1)}" x2="${q[b][0].toFixed(1)}" y2="${q[b][1].toFixed(1)}" stroke="${edges[e] ? '#111' : '#6b7280'}" stroke-width="${edges[e] ? 2 : 1.5}" stroke-linecap="round" ${edges[e] ? '' : 'stroke-dasharray="4 5"'}/>`; };
+  const xs = q.map(a => a[0]), ys = q.map(a => a[1]), x0 = Math.min(...xs) - 6, y0 = Math.min(...ys) - 6, w = Math.max(...xs) - x0 + 6, h = Math.max(...ys) - y0 + 6;
+  return `<svg viewBox="${x0} ${y0} ${w} ${h}" class="fig" role="img" aria-label="${s.name}" style="max-width:${Math.round(w * 1.15)}px">${faces.map((f, k) => shown[k] ? `<polygon points="${f.map(i => q[i].join(',')).join(' ')}" fill="#EEF2FF"/>` : '').join('')}${Object.keys(edges).sort((a, b) => edges[a] - edges[b]).map(ln).join('')}</svg>`;
+}
+// A box with its three measurements written on it.
+function boxSVG(l, w, h) {
+  const s = Math.min(170 / l, 100 / h), a = l * s, b = h * s, dx = Math.min(64, Math.max(24, w * s * 0.55)), dy = dx * 0.6, X = 50, Y = 12 + dy;
+  return `<svg viewBox="0 0 ${a + dx + 115} ${b + dy + 42}" class="fig" style="max-width:320px"><g stroke="#111" stroke-width="2" stroke-linejoin="round"><rect x="${X}" y="${Y}" width="${a}" height="${b}" fill="#fff"/><polygon points="${X},${Y} ${X + dx},${Y - dy} ${X + a + dx},${Y - dy} ${X + a},${Y}" fill="#f3f4f6"/><polygon points="${X + a},${Y} ${X + a + dx},${Y - dy} ${X + a + dx},${Y + b - dy} ${X + a},${Y + b}" fill="#e5e7eb"/></g><text x="${X + a / 2}" y="${Y + b + 20}" font-size="14" text-anchor="middle">${l} cm</text><text x="${X - 7}" y="${Y + b / 2 + 5}" font-size="14" text-anchor="end">${h} cm</text><text x="${X + a + dx / 2 + 8}" y="${Y + b - dy / 2 + 14}" font-size="14">${w} cm</text></svg>`;
+}
+
+/* ---------- maths questions ---------- */
+QB.maths.push(
+  { topic: 'Volume in cubes', gen() {
+    const a = R.int(2, 4), b = R.int(2, 4), c = R.int(2, 4), k = R.pick([1, 1, 2, 3, 5]), n = a * b * c, ans = n * k, cubes = cuboid(a, b, c);
+    const r = mcSorted(ans, pos([k > 1 ? n : 0, ans + k * a * b, ans - k * a * b, ans * 2, (a + b + c) * k, seenCubes(cubes) * k, ans + k, ans - k, 2 * (a * b + b * c + a * c)], ans), x => `${x} cm³`); if (!r) return null;
+    return { prompt: `This cuboid is made of small cubes. Each small cube has a volume of <b>${k} cm³</b>.<br>What is the volume of the whole cuboid?`, visual: drawCubes(cubes), cubes, ...r, layout: 'row',
+      explanation: `Think of the cuboid as a stack of <b>layers</b>. Every layer is the same.${layerStrip(cubes)}One layer is ${a} × ${b} = ${a * b} cubes. There are ${c} layers: ${a * b} × ${c} = <b>${n} cubes</b>.<br>` + (k > 1 ? `Each cube is ${k} cm³: ${n} × ${k} = <b>${ans} cm³</b>.` : `Each cube is 1 cm³, so the volume is <b>${ans} cm³</b>.`) };
+  } },
+  { topic: 'Counting cubes', gen() {
+    const s = cornerStack(R.int(2, 3), R.int(2, 4), R.int(2, 4)); if (!s || s.cubes.length < 7 || s.cubes.length > 26) return null;
+    const { cubes } = s, n = cubes.length, seen = seenCubes(cubes), lc = layerCounts(cubes);
+    if (seen === n) return null; // there must be hidden cubes
+    const r = mcSorted(n, pos([seen, n + 1, n - 1, n + 2, n - 2, n + 3], n)); if (!r) return null;
+    return { prompt: `How many small cubes make this shape?${NOGAPS}`, visual: drawCubes(cubes), cubes, ...r, layout: 'row',
+      explanation: `Don't count the faces you can see. Count one <b>layer</b> at a time, starting at the bottom. Any cube on an upper layer must have a cube under it.${layerStrip(cubes)}${lc.join(' + ')} = <b>${n} cubes</b>.<br>(You can only see ${seen} of them. The other ${n - seen} ${n - seen === 1 ? 'is' : 'are'} hidden.)` };
+  } },
+  { topic: 'Cubes missing from a cuboid', gen() {
+    const w = R.int(2, 3), d = R.int(2, 4), h = R.int(2, 3), s = cornerStack(w, d, h); if (!s) return null;
+    const { cubes } = s, n = cubes.length, full = w * d * h, ans = full - n; if (ans < 3) return null;
+    const lc = Array.from({ length: h }, (_, z) => cubes.filter(c => c[2] === z).length);
+    const r = mcSorted(ans, pos([n, full, ans + 1, ans - 1, ans + 2, ans - 2, ans + 3], ans)); if (!r) return null;
+    return { prompt: `What is the smallest number of cubes you must <b>add</b> to turn this shape into a solid cuboid?${NOGAPS}`, visual: drawCubes(cubes), cubes, ...r, layout: 'row',
+      explanation: `The finished cuboid is ${w} cubes by ${d} cubes and ${h} cubes tall: ${w} × ${d} × ${h} = <b>${full}</b> cubes.<br>Now count what is there already, layer by layer:${layerStrip(cubes)}${lc.join(' + ')} = ${n} cubes. Missing: ${full} − ${n} = <b>${ans}</b>.` };
+  } },
+  { topic: 'Hidden cubes', gen() {
+    const a = R.int(2, 4), b = R.int(2, 4), c = R.int(2, 4), n = a * b * c, ans = (a - 1) * (b - 1) * (c - 1); if (ans < 2) return null;
+    const cubes = cuboid(a, b, c), r = mcSorted(ans, pos([n - ans, n, a * b, ans + 1, ans - 1, ans + 2, ans + 3], ans)); if (!r) return null;
+    return { prompt: 'This solid cuboid is made of small cubes. How many of the small cubes <b>cannot be seen at all</b> in this picture?', visual: drawCubes(cubes), cubes, ...r, layout: 'row',
+      explanation: `You can see the top, and two sides. Take those cubes away, and what is left is the hidden part. It is <b>one cube shorter in every direction</b>:<br>${a} × ${b} × ${c} becomes ${a - 1} × ${b - 1} × ${c - 1} = <b>${ans}</b> hidden cubes.<br>Check: ${n} cubes altogether − ${n - ans} you can see = ${ans}.` };
+  } },
+  { topic: 'Filling a box with cubes', gen() {
+    const s = R.pick([2, 2, 3, 4, 5]), a = R.int(2, 5), b = R.int(2, 4), c = R.int(2, 4), n = a * b * c, l = a * s, w = b * s, h = c * s;
+    const r = mcSorted(n, pos([l * w * h / s, l * w * h, a + b + c, n * s, a * b, n + a, n - b, n * 2], n)); if (!r) return null;
+    return { prompt: `How many cubes with edges of <b>${s} cm</b> are needed to fill this box completely?<br><small>Not drawn to scale.</small>`, visual: boxSVG(l, w, h), cubes: cuboid(a, b, c), cubesAfter: true, ...r, layout: 'row',
+      explanation: `Work out how many cubes fit along each edge:<br>${l} ÷ ${s} = ${a} along, ${w} ÷ ${s} = ${b} deep and ${h} ÷ ${s} = ${c} high.<br>One layer is ${a} × ${b} = ${a * b} cubes, and there are ${c} layers: ${a * b} × ${c} = <b>${n} cubes</b>.<br>A common slip is to divide the volume by ${s}. You would need to divide by ${s} × ${s} × ${s} = ${s ** 3}.` };
+  } },
+  { topic: 'Surface area of cuboids', gen() {
+    const a = R.int(2, 4), b = R.int(2, 4), c = R.int(2, 4), ans = 2 * (a * b + b * c + a * c), cubes = cuboid(a, b, c);
+    const r = mcSorted(ans, pos([a * b * c, ans / 2, ans + 2, ans - 2, ans - a * b, ans + 2 * a, 6 * a * b], ans), x => `${x} cm²`); if (!r) return null;
+    return { prompt: 'This cuboid is made of 1 cm cubes. What is its total <b>surface area</b>, including the bottom?', visual: drawCubes(cubes), cubes, ...r, layout: 'row',
+      explanation: `Count the small squares on each face. Opposite faces match, so there are three pairs:<br>Top and bottom: 2 × (${a} × ${b}) = ${2 * a * b}<br>One pair of sides: 2 × (${b} × ${c}) = ${2 * b * c}<br>Other pair of sides: 2 × (${a} × ${c}) = ${2 * a * c}<br>${2 * a * b} + ${2 * b * c} + ${2 * a * c} = <b>${ans} cm²</b>. (The volume, ${a * b * c} cm³, is the number of cubes inside.)` };
+  } },
+  { topic: 'Edge of a cube', gen() {
+    const s = R.int(2, 6), V = s ** 3;
+    if (R.chance(0.5)) {
+      const r = mcSorted(s, pos([s + 1, s - 1, s + 2, s * s, s * 3, V / 2], s), x => `${x} cm`); if (!r) return null;
+      return { prompt: `A cube has a volume of <b>${V} cm³</b>. How long is each edge?`, ...r, layout: 'row', explanation: `All edges of a cube are the same, so volume = edge × edge × edge.<br>Try numbers until one works: ${s} × ${s} × ${s} = ${V}, so each edge is <b>${s} cm</b>.<br>Don't divide by 3: that undoes adding, not multiplying.` };
+    }
+    const r = mcSorted(V, pos([s * s, 6 * s * s, 3 * s, s * s * 4, (s + 1) ** 3, V * 2, V + s], V), x => `${x} cm³`); if (!r) return null;
+    return { prompt: `One face of a cube has an area of <b>${s * s} cm²</b>. What is the <b>volume</b> of the cube?`, ...r, layout: 'row', explanation: `The face is a square and ${s} × ${s} = ${s * s}, so each edge is ${s} cm.<br>Volume = ${s} × ${s} × ${s} = <b>${V} cm³</b>.` };
+  } },
+  { topic: 'Faces, edges and vertices', gen() {
+    const s = R.pick(SOLIDS), what = R.pick(['faces', 'edges', 'vertices']), base = { 3: 'triangle', 4: 'square', 5: 'pentagon', 6: 'hexagon' }[s.n], ans = s[what];
+    if (R.chance(0.3)) { // which solid is it?
+      const pool = SOLIDS.filter(x => x.name !== 'cuboid' && x.name !== 'cube'); if (!pool.includes(s)) return null;
+      const r = mc(s.name, pool.map(x => x.name)); if (!r) return null;
+      return { prompt: `I am a 3D shape with <b>${s.faces} faces</b>, <b>${s.edges} edges</b> and <b>${s.vertices} vertices</b>. Which shape am I?`, ...r, explanation: `It is a <b>${s.name}</b>.${solidSVG(s)}` + (s.prism ? `A prism has two matching ends (${s.n} corners each, so ${s.vertices} vertices) and ${s.n} side faces.` : `A pyramid has one base with ${s.n} corners, plus the point at the top: ${s.vertices} vertices.`) };
+    }
+    const r = mcSorted(ans, pos([s.faces, s.edges, s.vertices, ans + 1, ans - 1, ans + 2, ans - 2], ans)); if (!r) return null;
+    const b = s.name === 'cuboid' ? 'rectangle' : base;
+    const how = s.prism ? { faces: `2 ends + ${s.n} sides`, edges: `${s.n} round the top + ${s.n} round the bottom + ${s.n} joining them`, vertices: `${s.n} at the top + ${s.n} at the bottom` } : { faces: `1 base + ${s.n} sloping triangles`, edges: `${s.n} round the base + ${s.n} going up to the point`, vertices: `${s.n} round the base + 1 at the top` };
+    return { prompt: `How many <b>${what}</b> does this ${s.name} have?<br><small>Dashed lines are edges at the back.</small>`, visual: solidSVG(s), ...r, layout: 'row', explanation: `<b>Faces</b> are flat surfaces, <b>edges</b> are where two faces meet, and <b>vertices</b> are corners.<br>The ${s.prism ? 'ends are' : 'base is a'} ${b}${s.prism ? 's' : ''}, so count in groups: ${how[what]} = <b>${ans} ${what}</b>.` };
+  } },
+  { topic: 'Painted cubes', stretch: true, gen() {
+    const a = R.int(3, 4), b = R.int(3, 4), c = R.int(3, 5), k = R.int(0, 3), p = a - 2, q = b - 2, t = c - 2;
+    const all = [p * q * t, 2 * (p * q + q * t + p * t), 4 * (p + q + t), 8], ans = all[k], cubes = cuboid(a, b, c);
+    const r = mcSorted(ans, pos([...all, ans + 2, ans - 2, ans + 4, a * b * c, ans + 1, ans + 6], ans)); if (!r) return null;
+    const where = ['These are the cubes <b>right inside</b>. Take one layer off every side: ' + `${p} × ${q} × ${t}`, `These are in the <b>middle of each face</b>, away from the edges: 2 × (${p * q} + ${q * t} + ${p * t})`, `These are <b>along the edges</b>, but not at the corners. There are 4 edges in each direction: 4 × (${p} + ${q} + ${t})`, 'These are the <b>corners</b>, and a cuboid always has 8'][k];
+    return { prompt: `The whole outside of this cuboid is painted red, including the bottom. It is then broken up into small cubes.<br>How many small cubes have <b>${k === 0 ? 'no red faces' : k === 1 ? 'exactly 1 red face' : `exactly ${k} red faces`}</b>?`, visual: drawCubes(cubes), cubes, ...r, layout: 'row',
+      explanation: `${where} ${k === 3 ? '' : '= '}${k === 3 ? '(' : ''}<b>${ans}</b>${k === 3 ? ')' : ''}.<br>Check that all four kinds add up: 3 faces ${all[3]}, 2 faces ${all[2]}, 1 face ${all[1]}, none ${all[0]}. Total ${all.join(' + ')} = ${a * b * c} = ${a} × ${b} × ${c}.` };
+  } }
+);
+
+/* ---------- NVR questions ---------- */
+// A plan: the shape from above, with the height of each column. The red bar is the side you stand at.
+function planSVG(H) { // H[row][column]
+  const rows = H.length, cols = H[0].length, s = Math.min(24, 72 / Math.max(rows, cols)), ox = 50 - cols * s / 2, oy = 46 - rows * s / 2;
+  return H.map((r, j) => r.map((n, i) => `<rect x="${ox + i * s}" y="${oy + j * s}" width="${s}" height="${s}" fill="${n ? '#fff' : '#e5e7eb'}" stroke="#111" stroke-width="1.4"/><text x="${ox + (i + 0.5) * s}" y="${oy + (j + 0.5) * s + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="#111">${n}</text>`).join('')).join('') + `<line x1="${ox}" y1="${oy + rows * s + 5}" x2="${ox + cols * s}" y2="${oy + rows * s + 5}" stroke="#e11d48" stroke-width="3.5"/>`;
+}
+QB.nvr.push(
+  { topic: 'How many blocks', style: 'GL / Quest', gen() {
+    const opts = [], used = new Set();
+    for (let t = 0; t < 200 && opts.length < 5; t++) { const s = cornerStack(R.int(2, 3), R.int(2, 3), R.int(2, 3)); if (!s) continue; const n = s.cubes.length; if (n < 5 || n > 12 || used.has(n) || (opts.length && Math.abs(n - opts[0].length) > 4)) continue; used.add(n); opts.push(s.cubes); }
+    if (opts.length < 5) return null;
+    const right = R.pick(opts), n = right.length;
+    return { prompt: `Which shape is made of exactly <b>${n}</b> blocks?${NOGAPS.replace(/cube/g, 'block')}`, options: tiles(opts.map(c => isoSVG(c))), answer: [opts.indexOf(right)], cubes: right, cubesAfter: true, layout: 'tiles',
+      explanation: `Count each shape one layer at a time, and remember the blocks hidden underneath.<br>The right shape, taken apart:${layerStrip(right)}${layerCounts(right).join(' + ')} = <b>${n}</b>. The shapes have ${opts.map((c, i) => `${LETTERS[i]}: ${c.length}`).join(', ')}.` };
+  } },
+  { topic: 'Block plans', style: 'GL / Quest', gen() {
+    const w = R.int(2, 3), d = R.int(2, 3), s = cornerStack(w, d, R.int(2, 3)); if (!s || s.cubes.length < 5) return null;
+    // Standing at the red arrow, x runs from right to left and y comes towards you.
+    const plan = Array.from({ length: d }, (_, y) => Array.from({ length: w }, (_, i) => s.H[w - 1 - i][y]));
+    const flip = plan.map(r => r.slice().reverse()), upside = plan.slice().reverse(), cands = [flip, upside, upside.map(r => r.slice().reverse())];
+    for (let t = 0; t < 8; t++) { const c = plan.map(r => r.slice()), y = R.int(0, d - 1), x = R.int(0, w - 1); c[y][x] = Math.max(0, c[y][x] + R.pick([-1, 1])); cands.push(c); }
+    const p = pickDistinct(plan, cands, JSON.stringify); if (!p) return null;
+    const arrow = '<line x1="140" y1="136" x2="121.5" y2="125.5" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round"/><polygon points="112,120 125,119.3 118,131.5" fill="#e11d48"/>';
+    return { prompt: 'Each number tells you how many blocks are stacked on that square. Which plan matches the shape?<br><small>The red line on each plan is the side where the red arrow points.</small>', visual: `<svg viewBox="0 0 150 150" class="fig" style="max-width:190px"><rect x="1" y="1" width="148" height="148" fill="#fff" stroke="#111" stroke-width="1.5"/>${isoSVG(s.cubes, 110, 110, 20, 4)}${arrow}</svg>`, cubes: s.cubes, options: tiles(p.opts.map(planSVG)), answer: p.answer, layout: 'tiles',
+      explanation: `Imagine standing at the arrow and looking down from above. Write the height of each tower on its square, starting with the row nearest to you.<br>Nearest row, left to right: <b>${plan[d - 1].join(', ')}</b>. Back row: <b>${plan[0].join(', ')}</b>.<br>Watch out for plans that are <b>back to front</b> or have one tower the wrong height.` };
+  } },
+  { topic: 'Opposite faces', style: 'GL / Quest', gen() {
+    let net = null, f = null; for (let t = 0; t < 200 && !f; t++) { net = randomHexomino(); f = foldNet(net); } if (!f) return null;
+    const syms = R.shuffle(CUBESYM), prs = [[f.top, f.bottom], [f.n, f.s], [f.e, f.w]], pair = R.shuffle(R.pick(prs)), [ask, ans] = pair;
+    const others = R.shuffle([0, 1, 2, 3, 4, 5].filter(i => i !== ask)), nm = i => ({ black: 'black square', grey: 'grey square', ring: 'circle', fourdots: 'four dots', plus: 'plus sign', dot: 'single dot' }[syms[i]]);
+    const tile = i => `<g transform="translate(26 26) scale(48)">${symSVG(syms[i])}</g><rect x="26" y="26" width="48" height="48" fill="none" stroke="#111" stroke-width="1.6"/>`;
+    // the net again, with opposite faces in the same colour
+    const rows = Math.max(...net.map(c => c[0])) + 1, cols = Math.max(...net.map(c => c[1])) + 1;
+    const key = `<svg viewBox="-2 -2 ${cols * 30 + 4} ${rows * 30 + 4}" class="fig" style="max-width:${cols * 30}px;margin:8px auto">${net.map(([r, c], i) => { const k = prs.findIndex(p => p.includes(i)); return `<rect x="${c * 30}" y="${r * 30}" width="30" height="30" fill="${LAYERCOL[k][0]}" stroke="#111" stroke-width="1.5"/><text x="${c * 30 + 15}" y="${r * 30 + 21}" font-size="16" font-weight="800" text-anchor="middle" fill="#111">${k + 1}</text>`; }).join('')}</svg>`;
+    return { prompt: `This net is folded to make a cube. Which face will be <b>opposite</b> the face with the <b>${nm(ask)}</b>?`, visual: box(netSVG(net, syms, 40, cols * 40 + 4, rows * 40 + 4), cols * 40 + 4, rows * 40 + 4, 'fig'), options: tiles(others.map(tile)), answer: [others.indexOf(ans)], layout: 'tiles',
+      explanation: `Faces with the same number end up opposite each other:${key}<b>Tip:</b> in a straight line of squares, <b>skip one</b> to find the opposite face. Faces that touch on the net can never be opposite. Use those two rules to find two pairs, and the last two faces must be the third pair.<br>The ${nm(ask)} is opposite the <b>${nm(ans)}</b>.` };
+  } }
+);
+
+/* ---------- the 3D explorer ---------- */
+const exploreButton = q => q.cubes ? `<button type="button" class="btn explore noprint" data-cubes="${q.cubes.map(ckey).join(';')}">🧊 Turn it and take it apart</button>` : '';
+function openExplorer(cubes) {
+  const m = document.createElement('div'), tall = Math.max(...cubes.map(c => c[2])) > 0, before = document.activeElement;
+  m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Look at the shape in 3D');
+  m.innerHTML = `<div class="card explorer"><h2>Look at it in 3D</h2><p>Drag the shape to turn it.${tall ? ' Pull the layers apart to see the hidden cubes.' : ''}</p><div class="stage"></div>
+    <div class="row"><button class="btn" data-l aria-label="Turn left">↺ Turn</button><button class="btn" data-r aria-label="Turn right">Turn ↻</button></div>
+    ${tall ? '<button class="btn wide" data-p>Pull the layers apart</button>' : ''}<button class="btn primary wide" data-x>Back to the question</button></div>`;
+  document.body.appendChild(m);
+  const stage = m.querySelector('.stage'), pull = m.querySelector('[data-p]'), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let turn = 45, gap = 0, goTurn = 45, goGap = 0, from = null, frame = 0;
+  const draw = () => { stage.innerHTML = drawCubes(cubes, { turn, gap, colour: true, fixed: true, maxW: 320, unit: 46 }); };
+  const step = () => { // move a little closer to where we want to be, until we get there
+    frame = 0; const a = goTurn - turn, b = goGap - gap;
+    if (still || (Math.abs(a) < 0.5 && Math.abs(b) < 0.01)) { turn = goTurn; gap = goGap; } else { turn += a * 0.2; gap += b * 0.2; frame = requestAnimationFrame(step); }
+    draw();
+  };
+  const go = () => { if (!frame) frame = requestAnimationFrame(step); };
+  const close = () => { cancelAnimationFrame(frame); document.removeEventListener('keydown', key, true); m.remove(); if (before && before.isConnected) before.focus(); };
+  const key = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if (e.key === 'ArrowLeft') { goTurn -= 45; go(); } else if (e.key === 'ArrowRight') { goTurn += 45; go(); }
+    else if (e.key === 'Tab') { const b = [...m.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); }
+  };
+  document.addEventListener('keydown', key, true);
+  stage.onpointerdown = e => { from = { x: e.clientX, turn: goTurn }; stage.setPointerCapture(e.pointerId); };
+  stage.onpointermove = e => { if (from) { turn = goTurn = from.turn - (e.clientX - from.x) * 0.7; draw(); } };
+  stage.onpointerup = stage.onpointercancel = () => { from = null; };
+  m.querySelector('[data-l]').onclick = () => { goTurn += 45; go(); };
+  m.querySelector('[data-r]').onclick = () => { goTurn -= 45; go(); };
+  if (pull) pull.onclick = () => { goGap = goGap ? 0 : 1.1; pull.textContent = goGap ? 'Put the layers back' : 'Pull the layers apart'; go(); };
+  m.querySelector('[data-x]').onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  draw(); m.querySelector('[data-x]').focus();
+}
+// One listener for every explorer button, wherever it is shown.
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-cubes]'); if (!b) return;
+  openExplorer(b.dataset.cubes.split(';').map(c => c.split(',').map(Number)));
+});
+
 /* ===== 11+ SYLLABUS TOPICS =====
    Groups every question type into the topics of the 11+ syllabus (based on the KS2 national
    curriculum that GL, Quest and CEM papers test, plus verbal and non-verbal reasoning).
@@ -3608,6 +3860,8 @@ const SYLLABUS = {
       types: ['Angles on a clock', 'Angles in a triangle', 'Angles in a quadrilateral', 'Angles in polygons', 'Angle ratio puzzles', 'Symmetry of letters', 'Cube nets', 'Joining dots', 'Cutting shapes'] },
     { id: 'area', name: 'Area, perimeter and volume', about: 'Compound shapes, triangles and volume',
       types: ['Area of compound shapes', 'Perimeter and area', 'Volume', 'Area of triangles', 'Open box volume', 'Perimeter of compound shapes', 'Surface area from a net', 'Rectangle area and perimeter', 'Volume of a cuboid', 'Circumference of a circle'] },
+    { id: 'cubes', name: 'Cubes and 3D shapes', about: 'Counting cubes, hidden cubes, volume, faces and edges',
+      types: ['Volume in cubes', 'Counting cubes', 'Cubes missing from a cuboid', 'Hidden cubes', 'Filling a box with cubes', 'Surface area of cuboids', 'Edge of a cube', 'Faces, edges and vertices', 'Painted cubes'] },
     { id: 'data', name: 'Data and probability', about: 'Charts, averages, probability and counting',
       types: ['Bar charts', 'Mean average', 'Averages from a dot plot', 'Probability', 'Pie charts', 'Combinations', 'Counting problems', 'Probability (not)'] }
   ],
@@ -3656,7 +3910,8 @@ const SYLLABUS = {
     { id: 'punch', group: 'spatial', name: 'Fold and punch', about: 'Fold paper, punch holes, unfold', types: ['Fold and punch'] },
     { id: 'connect', group: 'spatial', name: 'Connecting shapes', about: 'Join two shapes at the marked edges', types: ['Connecting shapes'] },
     { id: 'hidden', group: 'spatial', name: 'Hidden shape', about: 'Find a shape hidden inside a figure', types: ['Hidden shape'] },
-    { id: 'spatial', group: 'spatial', name: 'Rotations and reflections', about: 'Turning and mirroring shapes', types: ['Rotating grids', 'Reflections', 'Rotation match'] }
+    { id: 'spatial', group: 'spatial', name: 'Rotations and reflections', about: 'Turning and mirroring shapes', types: ['Rotating grids', 'Reflections', 'Rotation match'] },
+    { id: 'cubes', group: 'spatial', name: 'Cubes and 3D shapes', about: 'Counting blocks, plans from above and opposite faces', types: ['How many blocks', 'Block plans', 'Opposite faces'] }
   ]
 };
 
@@ -4217,7 +4472,7 @@ function results() {
       ${qBody(q)}
       ${q.input ? `<div class="typed"><div class="opt ${ok ? 'correct' : 'wrong'}" style="display:inline-flex"><span class="let">${ok ? '✓' : '✗'}</span><span>Your answer: <b>${ch.length ? esc(ch[0]) : 'not answered'}</b></span></div>${ok ? '' : ` <div class="opt correct" style="display:inline-flex"><span class="let">✓</span><span>Correct answer: <b>${esc(q.answerText)}${q.unit ? ' ' + q.unit : ''}</b></span></div>`}</div>` : `<div class="opts ${q.layout}">${q.options.map((_, i) => optHTML(q, i, q.answer.includes(i) ? 'correct' : ch.includes(i) ? 'wrong' : '', true)).join('')}</div>
       <div class="youans">Your answer: <b>${ch.length ? ch.slice().sort().map(i => LETTERS[i]).join(', ') : 'not answered'}</b> &nbsp;·&nbsp; Correct answer: <b>${q.answer.slice().sort().map(i => LETTERS[i]).join(', ')}</b></div>`}
-      <div class="expl"><h4>How to work it out</h4>${q.explanation}</div>
+      <div class="expl"><h4>How to work it out</h4>${q.explanation}${exploreButton(q)}</div>
     </div>`;
   }).join('') : '<div class="card">Every answer was right. Nothing to review!</div>'}</div>`;
   on('retry', () => { const qs = wrong.map(q => Object.assign({}, q)); qs.forEach((q, i) => { q.num = i + 1; q.id = 'r' + i; }); startTest(qs); });
@@ -4551,7 +4806,7 @@ function renderPractice() {
   </div>
   <div class="qcard practiceq">
     <div class="qhead">${subjPill(q.subject)}<span class="tag">${q.topic}</span>${q.review ? '<span class="tag review">Review</span>' : ''}${q.repeat ? '<span class="tag review">Try again</span>' : ''}</div>
-    ${qBody(q)}
+    ${qBody(q)}${practice.checked || q.cubesAfter ? '' : exploreButton(q)}
     ${q.input
       ? `<div class="ansbox"><label for="ans">Your answer</label><div class="row"><input type="text" id="ans" autocomplete="off" value="${esc(practice.picked[0] || '')}" placeholder="Type your answer" ${practice.checked ? 'disabled' : ''}>${q.unit ? `<span>${q.unit}</span>` : ''}</div></div>`
       : `<div class="opts ${q.layout}">${q.options.map((_, i) => optHTML(q, i, optClass(i), practice.checked)).join('')}</div>`}
@@ -4561,7 +4816,7 @@ function renderPractice() {
       <div class="fbhead"><span>${ok ? (practice.run >= 3 ? `Combo! ${practice.run} in a row` : R.pick(['Correct!', 'Nice one!', 'Spot on!', 'Brilliant!', 'Great work!'])) : 'Not quite'}</span>${ok ? `<span class="plus">+${q.repeat ? XP_REPEAT : XP_RIGHT} XP</span>` : ''}</div>
       ${!ok && q.input ? `<div class="fbans">The answer is <b>${esc(q.answerText)}${q.unit ? ' ' + q.unit : ''}</b>.</div>` : ''}
       ${!ok && !q.input ? `<div class="fbans">The answer is <b>${q.answer.slice().sort().map(i => LETTERS[i]).join(' and ')}</b>.</div>` : ''}
-      <div class="fbexpl">${q.explanation}</div>
+      <div class="fbexpl">${q.explanation}${exploreButton(q)}</div>
       ${!ok && practice.addedRepeat ? '<div class="fbnote">A similar question will come back in a few questions, so you can try the method again.</div>' : ''}
       <button class="btn big wide ${ok ? 'play green' : 'play red'}" id="cont">${practice.i < n - 1 ? 'Continue' : 'Finish'}</button>`
     : `<button class="btn play big wide" id="check" ${readyToCheck(q) ? '' : 'disabled'}>Check</button>`}
