@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/3TemWTq9B6VvN9bAgx07aZ8hzvUxxsfw/O65euF0B4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TO/JbiWy50MB6syBWGN2HWcoEwU5LFMR49iRs/+Owpk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11+ Practice Tests</title>
 <meta name="claude:search" content="An interactive 11 plus practice test app for children preparing for UK grammar school entrance exams. Pick subjects and how many questions, take a randomly generated multiple-choice test in GL Assessment and Quest style, then hand it in to see each answer marked right or wrong with a worked explanation. Covers maths, English, verbal reasoning and non-verbal reasoning, with an optional exam-pace timer and score history.">
@@ -98,6 +98,8 @@ input:focus{outline:none;border-color:var(--brand)}
 .opt.sel .let{background:var(--brand);color:#fff}
 .opts.tiles .opt{flex-direction:column;padding:8px 6px 10px;gap:6px}
 .opts.tiles .opt svg{width:100%;max-width:100px;height:auto}
+.opts.tiles .opt svg.big{max-width:170px}
+.opts.tiles .opt .otext:has(.big){width:100%}
 .opt.correct{border-color:var(--good);background:var(--goodbg)}
 .opt.correct .let{background:var(--good);color:#fff}
 .opt.wrong{border-color:var(--bad);background:var(--badbg)}
@@ -3836,6 +3838,398 @@ document.addEventListener('click', e => {
   openExplorer(b.dataset.cubes.split(';').map(c => c.split(',').map(Number)));
 });
 
+/* ===== MORE VERBAL REASONING TYPES (added 28 Dec 2026) =====
+   From a tuition worksheet: squashed words, words by letter position, matching words to codes,
+   letter pair series, two-step number series and letter codes with longer words.
+   All items are original. Puzzle banks were checked by computer so that only one answer works. */
+const VM_SQUASH = [ // sentence with the missing three-letter word in {curly brackets}, wrong answers
+  ['The two bro{the}rs raced each other to the gate.', 'her ten hat toe'],
+  ['Mum bought fresh to{mat}oes from the farm shop.', 'met tam pot mad'],
+  ['The old clock on the wall has s{top}ped working.', 'pot tap mop ton'],
+  ['We watched the {car}penter build a wooden shed.', 'cat bar far cup'],
+  ['The rabbit dis{app}eared down a deep hole.', 'ape pap add tap'],
+  ['She wore a thick coat because the wea{the}r was freezing.', 'her ten tea toe'],
+  ['The kitten was {hid}ing under the bed.', 'had him lid hip'],
+  ['Dad s{low}ly opened the creaky door.', 'lot raw law lie'],
+  ['We need more in{for}mation before we decide.', 'far fur fog off'],
+  ['The {but}cher sold us six sausages.', 'bat tub bit cut'],
+  ['The {pen}guins waddled across the ice.', 'pan pin ten pet'],
+  ['The dog bur{row}ed under the garden fence.', 'raw low rod own'],
+  ['The new swimming pool will o{pen} in April.', 'pan pin ten pet'],
+  ['The spider spun a web in the {bat}hroom.', 'bit but tab bad'],
+  ['The nurse put a {ban}dage on my knee.', 'bun bin nab pan'],
+  ['The {tar}get was painted red and white.', 'rat tan jar tap'],
+  ['Our neighbour grows {car}rots and peas.', 'cat bar far cup'],
+  ['The boat drifted to{war}ds the island.', 'raw wet was jar'],
+  ['The {can}dles flickered in the dark.', 'cat con cab nan'],
+  ['The {par}rot copied everything we said.', 'rap pat ear pad'],
+  ['The museum has a {din}osaur skeleton.', 'den dim fin nod'],
+  ['I would ra{the}r have soup than salad.', 'her ten hat toe'],
+  ['She found a shiny {but}ton in the grass.', 'bat tub cut bun'],
+  ['The {man}ager thanked all the staff.', 'men mad nap fan'],
+  ['The desert is hot and the g{row}ing season is short.', 'raw rod own war'],
+  ['The s{and}castle was washed away by the tide.', 'end ant add nod'],
+  ['The team wore their new uni{for}ms.', 'far fur fog off'],
+  ['The {hum}an body has 206 bones.', 'ham him hug mud'],
+  ['He was {bet}ween two tall men in the photo.', 'bat bit net beg'],
+  ['Remember to {was}h your hands before lunch.', 'saw war wag wax'],
+  ['The s{pin}ach is growing well.', 'pan nip pen tin'],
+  ['Brush your teeth be{for}e you go to bed.', 'far fur fog off'],
+  ['We rolled out the red car{pet} for the visitors.', 'pat pot let ten'],
+  ['It s{tar}ted to rain just after lunch.', 'rat rag jar tan'],
+  ['The snow made the whole garden look w{hit}e.', 'hot hat tie lit'],
+  ['Hang your wet c{lot}hes on the line.', 'let lit log toe'],
+  ['The puppy was s{car}ed of the thunder.', 'cat bar far cup'],
+  ['The bird dropped a long blue fea{the}r.', 'her ten hat toe'],
+  ['The mechanic mended the en{gin}e of the bus.', 'gun pin nag beg']
+];
+const VM_POS = [ // example words, question words (the middle one is the answer), wrong answers
+  ['coast stole pearl', 'feast steer grape', 'steep spear after eager'],
+  ['crept opera goats', 'stale plate spent', 'plane slate paste plant'],
+  ['shout hotel glide', 'spine piece medic', 'since scene spice speed'],
+  ['organ raise since', 'swoop words drums', 'woods doors proud sword'],
+  ['trash wheat power', 'peach cheap races', 'cheer sheep chase scrap'],
+  ['maths table elbow', 'world roots stove', 'doors woods loose words'],
+  ['equal uncle snack', 'paste sheep sheet', 'steep shape these state'],
+  ['fetch shelf blast', 'touch short crust', 'shout scout court hours'],
+  ['extra trail solid', 'stamp ample shell', 'maple small smell stale'],
+  ['await tired dream', 'serve event tents', 'enter steer stern trees'],
+  ['drift fresh house', 'trick crest those', 'chest chose choir horse'],
+  ['frown worth night', 'force crops crisp', 'scope price score spice'],
+  ['brush shade dance', 'north these sense', 'there those tense three'],
+  ['tunes stair rival', 'right trees seven', 'green greet sheet steer'],
+  ['woods sweat exact', 'pasta apple pulse', 'stale paste pause plate'],
+  ['board proud tulip', 'forty story brass', 'frost boast boats roast'],
+  ['ocean stone strip', 'actor smart smile', 'scare stare coast least'],
+  ['print brain maybe', 'scope scoop noise', 'spoon scene sense since'],
+  ['boast basic cliff', 'slide sides speak', 'seeds sleep speed desks'],
+  ['scrub bread aside', 'young guest skate', 'goats sneak tunes nasty'],
+  ['super sport towel', 'plain paint tight', 'plant giant thing light'],
+  ['timer ready today', 'ships speed greed', 'sheep seeds sides siege'],
+  ['sword route upset', 'panel enter there', 'later earth petal three'],
+  ['empty pedal daily', 'dried ideal eagle', 'greed eager glide large'],
+  ['earth chase ducks', 'eager erase bless', 'brass grass eagle glass'],
+  ['final flash horse', 'cover cream medal', 'dream clear coral carve'],
+  ['urban train stiff', 'treat trait stick', 'trace track crest react'],
+  ['laugh large risen', 'blend blunt unite', 'blind built build linen'],
+  ['track taken miner', 'brown bonus issue', 'roses noise owner rinse'],
+  ['beach chart store', 'shape peace react', 'peach reach space teach'],
+  ['swamp patch cloth', 'spare early lorry', 'reply spray laser layer'],
+  ['float often nurse', 'taste steel ledge', 'steal stage stale state'],
+  ['graph reply yield', 'spend panic chain', 'dance pinch peach since'],
+  ['place plant trend', 'worst worry years', 'weary story roast roses'],
+  ['skirt trace scale', 'boats stare trade', 'start state store board'],
+  ['mouse lamps petal', 'after space camps', 'spare scare stare trace'],
+  ['clash chime image', 'piano polar layer', 'royal panel pearl plain'],
+  ['spill spear brave', 'straw steal blame', 'steam swear sweat metal'],
+  ['grown cargo yacht', 'range learn below', 'brown green grown large']
+];
+const VM_MATCH = [ // four words, then a new word that uses the same letters
+  ['plan pain palm lamp', 'pail'], ['spot stop soap east', 'past'], ['gold down wool glow', 'long'], ['dear read team made', 'meat'],
+  ['roof wolf golf frog', 'glow'], ['main mean moon mine', 'mane'], ['fact fast face safe', 'seat'], ['meat neat that mane', 'heat'],
+  ['find nine pine need', 'fine'], ['tell near tent lane', 'tear'], ['cool call cold lock', 'load'], ['fell flow feet left', 'wolf'],
+  ['tape path part pear', 'hear'], ['grow glow grew wore', 'role'], ['hill tell tail tale', 'hail'], ['hope pipe rope poor', 'hero'],
+  ['seed need mean name', 'mane'], ['keep kick knee pick', 'pine'], ['root sort seat tear', 'rest'], ['foal tall fail loaf', 'flat'],
+  ['weak meal well make', 'lake'], ['foot lost soft told', 'fold'], ['tear hear star hare', 'rest'], ['heat hear hero that', 'hare'],
+  ['moss most fast soft', 'mast'], ['fair fire fill leaf', 'real'], ['kite knee kick neck', 'nice'], ['fell tall heal tale', 'flat'],
+  ['hold hole hood shoe', 'sold'], ['bill salt ball last', 'tail'], ['frog roof root form', 'fort'], ['self leaf loaf foal', 'safe'],
+  ['well week heal lake', 'leak'], ['neat nose note tent', 'nest'], ['sort part past stop', 'port'], ['care cave card race', 'dear'],
+  ['care call cart race', 'real'], ['road roar role dear', 'lead'], ['mast list salt tail', 'sail'], ['song wing sing sign', 'snow'],
+  ['meal melt test same', 'team'], ['wake rake make mark', 'weak'], ['miss moss lost soil', 'most'], ['foot food hood fold', 'told']
+];
+const VM_FAMILY = ['slit slid slip slim flit', 'fade face fame fate fake', 'tack tact talk task tank', 'grip grin grid grim trip', 'bold bolt boat bald cold', 'mint mind mist mine hint',
+  'peal pear peak peat meal', 'clap clip clay claw slap', 'stale stare stage state stake', 'brick brisk trick brink prick', 'crown crowd frown brown clown', 'shore short shirt sport store',
+  'paint faint point pains plain', 'blank blink black bland plank', 'march match patch marsh batch', 'sweet sweep sheep sleep steep', 'grape graph grasp grade grace', 'beard board bears heard beast'];
+const VM_LONG = ['DIAMOND', 'PICTURE', 'KITCHEN', 'BLANKET', 'MONSTER', 'CHICKEN', 'DOLPHIN', 'JOURNEY', 'TRUMPET', 'VILLAGE', 'WEATHER', 'HOLIDAY', 'GARDEN', 'WINTER', 'ORANGE', 'PENCIL', 'SILVER', 'CASTLE', 'ROCKET', 'BRIDGE', 'FOREST', 'SPIDER', 'MARKET', 'PLANET'];
+
+QB.vr.push(
+  { topic: 'Squashed words', style: 'GL', gen() {
+    const it = fromBank('vm_squash', VM_SQUASH); if (!it) return null;
+    const [, a, w, b] = it[0].match(/([A-Za-z]*)\{(\w+)\}([a-z]*)/), opts = R.shuffle([w, ...it[1].split(' ')]);
+    const small = a + b;
+    return { prompt: 'A <b>three-letter word</b> has been taken out of the word in bold, and the gap has been closed up. Which three-letter word is missing?', visual: `<div class="sentence">${it[0].replace(/[A-Za-z]*\{\w+\}[a-z]*/, `<b style="color:#4F46E5">${small}</b>`)}</div>`, options: opts.map(x => x.toUpperCase()), answer: [opts.indexOf(w)], layout: 'row', explanation: `Put <b>${w.toUpperCase()}</b> back in: ${a}<b>${w.toUpperCase()}</b>${b} = <b>${a + w + b}</b>.<br>Tip: read the whole sentence and think which word would make sense, then check which letters are missing.` };
+  } },
+  { topic: 'Words by letter position', style: 'GL', gen() {
+    const it = fromBank('vm_pos', VM_POS); if (!it) return null;
+    const [a, m, b] = it[0].split(' '), [c, ans, d] = it[1].split(' '), opts = R.shuffle([ans, ...it[2].split(' ')]), up = s => s.toUpperCase();
+    // Where each letter of the example's middle word comes from: 0-4 = first word, 5-9 = last word.
+    const from = m.split('').map(l => (a + b).indexOf(l)), cd = c + d;
+    const steps = from.map((p, i) => `${up(m[i])} is the ${ord(p % 5 + 1)} letter of ${up(p < 5 ? a : b)}, so take the ${ord(p % 5 + 1)} letter of ${up(p < 5 ? c : d)}: <b>${up(cd[p])}</b>`);
+    return { prompt: 'The middle word in the first set is made from letters of the two words beside it. Make the middle word of the second set in <b>the same way</b>.', visual: `<div class="sum">(${a} [${m}] ${b})<br>(${c} [ ? ] ${d})</div>`, options: opts, answer: [opts.indexOf(ans)], layout: 'row', explanation: `${steps.join('<br>')}<br>That spells <b>${up(ans)}</b>.` };
+  } },
+  { topic: 'Matching words to codes', style: 'GL', gen() {
+    const it = fromBank('vm_match', VM_MATCH); if (!it) return null;
+    const words = R.shuffle(it[0].split(' ')), extra = it[1], up = s => s.toUpperCase();
+    const letters = [...new Set(words.join('').split(''))], digits = R.sample([1, 2, 3, 4, 5, 6, 7, 8, 9], letters.length), map = {};
+    letters.forEach((l, i) => map[l] = digits[i]);
+    const code = w => w.split('').map(l => map[l]).join(''), codes = R.shuffle(words).map(code);
+    if (codes.every((c, i) => c === code(words[i]))) return null;
+    // The way in: a letter that three of the four words share in the same place.
+    let clue = null;
+    for (let p = 0; p < 4 && !clue; p++) for (const l of letters) if (words.filter(w => w[p] === l).length === 3) { clue = { p, l }; break; }
+    if (!clue) return null;
+    const odd = words.find(w => w[clue.p] !== clue.l), place = ['begin with', 'have second letter', 'have third letter', 'end with'][clue.p], cplace = ['begin with', 'have second digit', 'have third digit', 'end with'][clue.p];
+    const why = `Three of the words ${place} <b>${up(clue.l)}</b>, and three of the codes ${cplace} <b>${map[clue.l]}</b>, so ${up(clue.l)} = ${map[clue.l]}.<br>The word left over is ${up(odd)}, so its code is the one left over: ${code(odd)}. Use its letters to work out the rest.<br>${words.map(w => `${up(w)} = ${code(w)}`).join(', ')}.<br>`;
+    const visual = `<div class="sum">${words.map(up).join(' &nbsp; ')}<br>${codes.join(' &nbsp; ')}</div>`;
+    const intro = 'These four words have been written in number codes. The codes are <b>not in the same order</b> as the words. Each letter always has the same number.';
+    if (R.chance(0.4)) {
+      const l = R.pick(letters.filter(x => x !== clue.l)), r = mcSorted(map[l], digits); if (!r) return null;
+      return { prompt: `${intro}<br><br>Which number stands for <b>${up(l)}</b>?`, visual, ...r, layout: 'row', explanation: `${why}So ${up(l)} = <b>${map[l]}</b>.` };
+    }
+    const ans = code(extra), sw = (i, j) => { const x = ans.split(''); [x[i], x[j]] = [x[j], x[i]]; return x.join(''); };
+    const other = i => ans.slice(0, i) + R.pick(digits.filter(d => !ans.includes(String(d))).concat(digits.filter(d => String(d) !== ans[i])).slice(0, 2)) + ans.slice(i + 1);
+    const r = mc(ans, [sw(0, 1), sw(1, 2), sw(2, 3), other(0), other(3), other(1)].filter(x => x !== ans)); if (!r) return null;
+    return { prompt: `${intro}<br><br>What is the code for <b>${up(extra)}</b>?`, visual, ...r, layout: 'row', explanation: `${why}So ${up(extra)} = ${extra.split('').map(l => map[l]).join(' ')} = <b>${ans}</b>.` };
+  } },
+  { topic: 'Letter pair series', style: 'GL', gen() {
+    const t = R.int(0, 2), n = t === 1 ? 7 : 5, s = []; let ex; // s holds [first letter, second letter] as numbers
+    const way = d => `${Math.abs(d)} ${d > 0 ? 'forward' : 'back'}`;
+    if (t === 0) { // the first letter is used twice, then moves on
+      const st = R.int(2, 14), d = R.int(1, 4), [a, b] = R.sample([-2, -1, 1, 2, 3, 4], 2);
+      for (let i = 0; i <= n; i++) { const x = st + (i >> 1) * d; s.push([x, x + (i % 2 ? b : a)]); }
+      ex = `The first letter is used twice, then moves ${d} forward.<br>The second letter is ${way(a)} from the first letter, then ${way(b)}, and so on in turn.`;
+    } else if (t === 1) { // two series mixed together
+      const p = R.int(0, 6), q = R.int(9, 17), d1 = R.int(2, 4), d2 = R.pick([1, 2, -1, -2]), g1 = R.int(1, 2), g2 = R.int(1, 2);
+      for (let i = 0; i <= n; i++) { const k = i >> 1, x = i % 2 ? q + k * d2 : p + k * d1; s.push([x, x + (i % 2 ? g2 : g1)]); }
+      ex = `There are <b>two series</b> mixed together, so look at every other pair.<br>The 1st, 3rd, 5th and 7th pairs move ${d1} forward each time. The 2nd, 4th and 6th pairs move ${way(d2)} each time.`;
+    } else { // the letters take turns to move
+      let x = R.int(0, 25), y = R.int(0, 25); const d1 = R.pick([1, 2, -1]), d2 = R.pick([1, 2, -1]); if (x === y) return null;
+      for (let i = 0; i <= n; i++) { s.push([x, y]); if (i % 2) y += d2; else x += d1; }
+      ex = `The two letters take turns to move.<br>The first letter moves ${way(d1)}, then the second letter moves ${way(d2)}, and so on. (Go round from Z back to A, or from A back to Z, if you need to.)`;
+    }
+    if (t < 2 && s.some(p => p.some(v => v < 0 || v > 25))) return null;
+    const show = p => L(p[0]) + L(p[1]), [x, y] = s[n], ans = show(s[n]);
+    const r = mc(ans, [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1], [x + 1, y + 1], s[n - 1]].map(show)); if (!r) return null;
+    return { prompt: 'Find the next pair of letters in the series.', visual: ALPHA_LINE + `<div class="sum">${s.slice(0, n).map(show).join(' &nbsp; ')} &nbsp; ?</div>`, ...r, layout: 'row', explanation: `${ex}<br>So the next pair is <b>${ans}</b>.` };
+  } },
+  { topic: 'Two-step number series', style: 'GL', gen() {
+    const t = R.int(0, 2), s = []; let ex, trap;
+    if (t === 0) { // take away a bit more each time, add a bit less each time
+      const k = R.int(2, 7), m = R.int(20, 40); let v = R.int(25, 60);
+      for (let i = 0; i < 7; i++) { s.push(v); v += i % 2 ? m - (i >> 1) : -(k + (i >> 1)); }
+      trap = [s[6] + 1, s[6] + 2, s[5] - k - 3, s[4] + s[2] - s[0]];
+      ex = `Look at the steps: ${s.slice(1).map((x, i) => (x > s[i] ? '+' : '−') + Math.abs(x - s[i])).join(', ')}.<br>The amount taken away grows by 1 each time, and the amount added gets 1 smaller.`;
+    } else if (t === 1) { // two steps in turn
+      const a = R.int(3, 12), b = a + R.int(3, 12), up = R.chance(0.5); let v = R.int(15, 50);
+      for (let i = 0; i < 7; i++) { s.push(v); v += (i % 2 === 0) === up ? b : -a; }
+      if (Math.min(...s) < 1) return null;
+      trap = [s[5] + s[5] - s[4], s[5] + a, s[5] + b, s[5] - a, s[5] - b];
+      ex = `The steps take turns: ${s.slice(1).map((x, i) => (x > s[i] ? '+' : '−') + Math.abs(x - s[i])).join(', ')}.`;
+    } else { // two series mixed together, each with growing gaps
+      const a = R.int(5, 20), b = a + R.int(1, 6), d = R.int(1, 4), e = R.int(1, 5), g = R.int(1, 3); if (d === e) return null;
+      const A = [0, 1, 2, 3].map(i => a + i * d + g * i * (i - 1) / 2), B = [0, 1, 2].map(i => b + i * e + g * i * (i - 1) / 2);
+      for (let i = 0; i < 7; i++) s.push(i % 2 ? B[i >> 1] : A[i >> 1]);
+      trap = [A[2] + d + g, B[2] + e + 2 * g, B[2] + 1];
+      ex = `There are <b>two series</b> mixed together, so look at every other number.<br>1st, 3rd, 5th: ${A.slice(0, 3).join(', ')}. The gaps are +${d}, +${d + g}, so the next gap is +${d + 2 * g}.<br>2nd, 4th, 6th: ${B.join(', ')}. The gaps are +${e}, +${e + g}.`;
+    }
+    const ans = s[6], r = mcSorted(ans, trap.concat(pm(ans, [1, -1, 2, -2, 10])).filter(x => x > 0 && x !== ans)); if (!r) return null;
+    return { prompt: 'Find the next number in the series.', visual: `<div class="sum">${s.slice(0, 6).join(' &nbsp; ')} &nbsp; [ ? ]</div>`, ...r, layout: 'row', explanation: `${ex}<br>So the next number is <b>${ans}</b>.` };
+  } },
+  { topic: 'Letter codes (longer words)', style: 'GL', gen() {
+    const ix = c => ALPHA.indexOf(c), w1 = R.pick(VM_LONG), fam = R.pick(VM_FAMILY).toUpperCase().split(' '), w2 = R.pick(fam), t = R.int(0, 2);
+    const a = R.int(1, 3), b = R.int(1, 3), sg = R.pick([1, -1]);
+    const move = t === 0 ? i => (i % 2 ? -b : a) : t === 1 ? i => sg * (i + 1) : () => sg * (a + 1);
+    const desc = t === 0 ? `the letters take turns: <b>${a} forward, ${b} back</b>` : t === 1 ? `the 1st letter moves 1 ${sg > 0 ? 'forward' : 'back'}, the 2nd moves 2, the 3rd moves 3, and so on` : `every letter moves <b>${a + 1} ${sg > 0 ? 'forward' : 'back'}</b>`;
+    const enc = (w, f = move) => w.split('').map((c, i) => L(ix(c) + f(i))).join(''), ans = enc(w2);
+    const head = `If the code for <b>${w1}</b> is <b>${enc(w1)}</b>, `, look = `Compare ${w1} with ${enc(w1)} one letter at a time: ${desc}.<br>`;
+    if (R.chance(0.5)) {
+      const r = mc(w2, fam.filter(w => w !== w2)); if (!r) return null;
+      return { prompt: `${head}what does <b>${ans}</b> mean?`, visual: ALPHA_LINE, ...r, layout: 'row', explanation: `${look}To read a code, go the <b>opposite</b> way: ${ans.split('').map((c, i) => `${c}→${w2[i]}`).join(', ')}, so it means <b>${w2}</b>.` };
+    }
+    const r = mc(ans, [enc(w2, i => -move(i)), enc(w2, () => move(0)), enc(w2, i => move(i + 1)), ans.slice(0, -1) + L(ix(ans.slice(-1)) + 1), L(ix(ans[0]) - 1) + ans.slice(1), ans.slice(0, 1) + L(ix(ans[1]) + 1) + ans.slice(2)]); if (!r) return null;
+    return { prompt: `${head}what is the code for <b>${w2}</b>?`, visual: ALPHA_LINE, ...r, layout: 'row', explanation: `${look}Using the same code: ${w2.split('').map((c, i) => `${c}→${ans[i]}`).join(', ')}, so the answer is <b>${ans}</b>.` };
+  } }
+);
+
+/* ===== MORE NVR WORKSHEET TYPES (added 30 Dec 2026) =====
+   Two question types in the style of tuition worksheets, with original drawings:
+   "Reflections: detailed figures" - a frame with four small pictures in it, reflected in a line.
+   "Which net makes this cube"     - the cube is shown; the way each picture points matters.
+   Every question is made fresh each time and checked, so only one answer can be right. */
+
+/* ---------- quarter turns and flips ----------
+   A turn or flip is a list [a, b, c, d]: a point (x, y) moves to (a*x + c*y, b*x + d*y).
+   This is the same order as SVG's matrix(a b c d e f). y points down, as on the screen. */
+const WM = { id: [1, 0, 0, 1], cw: [0, 1, -1, 0], half: [-1, 0, 0, -1], ccw: [0, -1, 1, 0], flipLR: [-1, 0, 0, 1], flipUD: [1, 0, 0, -1], diag: [0, 1, 1, 0], anti: [0, -1, -1, 0] };
+const wmMul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3]].map(v => v + 0); // do n first, then m
+const wmPoint = (m, [x, y]) => [m[0] * x + m[2] * y + 0, m[1] * x + m[3] * y + 0];
+
+/* ---------- Reflections: detailed figures ---------- */
+// The small pictures, drawn round (0, 0) and about 22 wide. same = the turns and flips that
+// leave the picture looking the same, so two options that look identical are never both used.
+const WLINE = 'fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const WPICS = {
+  F: { name: 'letter F', same: [], svg: () => `<path d="M-6 10 V-10 H7 M-6 -1 H4" ${WLINE}/>` },
+  J: { name: 'letter J', same: [], svg: () => `<path d="M5 -10 V4 A5.5 5.5 0 0 1 -6 4" ${WLINE}/>` },
+  R: { name: 'letter R', same: [], svg: () => `<path d="M-6 10 V-10 H1 A5 5 0 0 1 1 1 H-6 M0 1 L7 10" ${WLINE}/>` },
+  E: { name: 'letter E', same: ['flipUD'], svg: () => `<path d="M7 -10 H-6 V10 H7 M-6 0 H4" ${WLINE}/>` },
+  squiggle: { name: 'wavy line', same: [], svg: () => `<path d="M-10 -6 C-6 -14 -2 -12 -3 -4 C-4 4 1 5 3 -1 C5 -7 10 -4 9 2 C8 7 5 9 1 10" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/><circle cx="-10" cy="-6" r="2.6" fill="#111"/>` },
+  flag: { name: 'flag', same: [], svg: f => `<path d="M-6 11 V-11" ${WLINE}/><polygon points="-6,-11 9,-5 -6,1" fill="${f}" stroke="#111" stroke-width="1.6"/>` },
+  heart: { name: 'heart', same: ['flipLR'], svg: f => `<path d="M0 10 C-14 0 -10 -10 -4 -9 C-1 -9 0 -6 0 -5 C0 -6 1 -9 4 -9 C10 -10 14 0 0 10 Z" fill="${f}" stroke="#111" stroke-width="1.6"/>` },
+  drop: { name: 'teardrop', same: ['flipLR'], svg: f => `<path d="M0 -11 C3 -4 7 -1 7 4 A7 7 0 0 1 -7 4 C-7 -1 -3 -4 0 -11 Z" fill="${f}" stroke="#111" stroke-width="1.6"/>` },
+  moon: { name: 'three-quarter circle', same: ['anti'], svg: f => `<path d="M0 0 V-9 A9 9 0 1 0 9 0 Z" fill="${f}" stroke="#111" stroke-width="1.6"/>` },
+  bar: { name: 'rectangle', same: ['flipLR', 'flipUD', 'half'], svg: f => `<rect x="-10" y="-5" width="20" height="10" fill="${f}" stroke="#111" stroke-width="1.6"/><rect x="-6" y="-2" width="12" height="4" fill="#fff" stroke="#111" stroke-width="1"/>` },
+  ball: { name: 'circle', same: Object.keys(WM), svg: f => `<circle r="8" fill="${f}" stroke="#111" stroke-width="1.6"/>` }
+};
+const WLOPSIDED = ['F', 'J', 'R', 'squiggle', 'flag']; // look different after any turn or flip
+// The frames round the pictures, drawn round (0, 0) in a 100 x 100 space.
+const WFRAMES = {
+  circle: { same: Object.keys(WM), svg: '<circle r="45" fill="#fff" stroke="#111" stroke-width="1.8" stroke-dasharray="3 3"/>' },
+  trapezium: { same: ['flipLR'], svg: '<polygon points="-29,-38 29,-38 45,38 -45,38" fill="#fff" stroke="#111" stroke-width="1.8" stroke-dasharray="9 3"/>' },
+  notch: { same: ['flipUD'], svg: '<path d="M43.8 -10 A45 45 0 1 0 43.8 10 L0 0 Z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>' },
+  lean: { same: ['half'], svg: '<polygon points="-34,-38 47,-38 34,38 -47,38" fill="#fff" stroke="#111" stroke-width="1.8"/>' },
+  tag: { same: ['anti'], svg: '<polygon points="-42,-42 26,-42 42,-26 42,42 -42,42" fill="#fff" stroke="#111" stroke-width="1.8"/>' }
+};
+// One name for all the turns and flips that make a picture look the same.
+const wLook = (m, same) => ['id', ...same].map(s => wmMul(m, WM[s]).join(',')).sort()[0];
+// A figure is { frame, fm, parts: [{ pic, fill, at: [x, y], m }] }. fm and m are turns or flips.
+const wfigKey = f => f.frame + wLook(f.fm, WFRAMES[f.frame].same) + '|' + f.parts.map(p => [p.pic, p.fill, p.at.join(','), wLook(p.m, WPICS[p.pic].same)].join(':')).sort().join('|');
+const wfigMove = (f, m) => ({ ...f, fm: wmMul(m, f.fm), parts: f.parts.map(p => ({ ...p, at: wmPoint(m, p.at), m: wmMul(m, p.m) })) });
+const wfigSVG = f => `<g transform="translate(50 50)"><g transform="matrix(${f.fm.join(' ')} 0 0)">${WFRAMES[f.frame].svg}</g>${f.parts.map(p => `<g transform="matrix(${p.m.join(' ')} ${p.at.join(' ')})">${WPICS[p.pic].svg(p.fill)}</g>`).join('')}</g>`;
+
+function randomWfig() {
+  const first = R.pick(WLOPSIDED), second = R.pick(WLOPSIDED.filter(k => k !== first));
+  const rest = R.sample(Object.keys(WPICS).filter(k => k !== first && k !== second), 2);
+  const spots = R.shuffle([[-17, -18], [17, -18], [-17, 18], [17, 18]]);
+  const parts = [first, second, ...rest].map((pic, i) => ({ pic, at: spots[i], fill: R.pick(FILLS.slice(0, 3)), m: /^[A-Z]$/.test(pic) ? WM.id : WM[R.pick(['id', 'cw', 'half', 'ccw'])] }));
+  return { frame: R.pick(Object.keys(WFRAMES)), fm: WM.id, parts };
+}
+
+/* ---------- Which net makes this cube ---------- */
+// The pictures on the faces, drawn in a square from (0, 0) to (1, 1).
+// turns = how many quarter turns bring the picture back to looking the same (4 = only a full turn).
+const NLINE = 'fill="none" stroke="#111" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+const NCURL = '<path d="M0.2 0.18 H0.42 C0.95 0.18 0.95 0.72 0.45 0.72 V0.88 L0.16 0.62 L0.45 0.38 V0.54 C0.68 0.54 0.68 0.36 0.42 0.36 H0.2 Z" fill="#9ca3af" stroke="#111" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
+const NFLAG = `<path d="M0.3 0.86 V0.14 L0.78 0.32 L0.3 0.5" ${NLINE}/>`;
+const mirrorPic = s => `<g transform="matrix(-1 0 0 1 1 0)">${s}</g>`;
+const NPICS = {
+  arrow: { name: 'arrow', turns: 4, svg: '<polygon points="0.5,0.12 0.82,0.48 0.62,0.48 0.62,0.88 0.38,0.88 0.38,0.48 0.18,0.48" fill="#111"/>' },
+  triangle: { name: 'triangle', turns: 4, svg: `<polygon points="0.5,0.14 0.88,0.84 0.12,0.84" ${NLINE}/>` },
+  heart: { name: 'heart', turns: 4, svg: '<path d="M0.5 0.86 C0.02 0.5 0.12 0.16 0.33 0.18 C0.44 0.19 0.5 0.28 0.5 0.34 C0.5 0.28 0.56 0.19 0.67 0.18 C0.88 0.16 0.98 0.5 0.5 0.86 Z" fill="#9ca3af" stroke="#111" stroke-width="1.5" vector-effect="non-scaling-stroke"/>' },
+  arch: { name: 'arch', turns: 4, svg: `<path d="M0.14 0.76 V0.6 A0.36 0.36 0 0 1 0.86 0.6 V0.76 H0.64 V0.6 A0.14 0.14 0 0 0 0.36 0.6 V0.76 Z" ${NLINE}/>` },
+  curl: { name: 'curved arrow', turns: 4, flip: 'curlBack', svg: NCURL },
+  curlBack: { name: 'curved arrow', turns: 4, flip: 'curl', svg: mirrorPic(NCURL) },
+  flag: { name: 'flag', turns: 4, flip: 'flagBack', svg: NFLAG },
+  flagBack: { name: 'flag', turns: 4, flip: 'flag', svg: mirrorPic(NFLAG) },
+  stripe: { name: 'stripe', turns: 2, svg: '<rect x="0" y="0.38" width="1" height="0.24" fill="#111"/>' },
+  ring: { name: 'circle', turns: 1, svg: `<circle cx="0.5" cy="0.5" r="0.3" ${NLINE}/>` },
+  plus: { name: 'plus sign', turns: 1, svg: `<path d="M0.5 0.18 V0.82 M0.18 0.5 H0.82" ${NLINE}/>` },
+  dot: { name: 'black dot', turns: 1, svg: '<circle cx="0.5" cy="0.5" r="0.2" fill="#111"/>' }
+};
+const NTURN = [WM.id, WM.cw, WM.half, WM.ccw];
+// A picture turned t quarter turns clockwise inside its own square.
+const npicSVG = (pic, t) => `<g transform="translate(0.5 0.5) matrix(${NTURN[t].join(' ')} 0 0) translate(-0.5 -0.5)">${NPICS[pic].svg}</g>`;
+const v3neg = a => a.map(x => -x + 0), v3dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const v3cross = (a, b) => [a[1] * b[2] - a[2] * b[1] + 0, a[2] * b[0] - a[0] * b[2] + 0, a[0] * b[1] - a[1] * b[0] + 0];
+// Fold a net in 3D. For each square: n = the way the face looks out, u = its "right", v = its "down".
+function foldFaces(cells) {
+  const out = []; out[0] = { u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, -1] };
+  const todo = [0];
+  while (todo.length) {
+    const i = todo.pop(), { u, v, n } = out[i], [r, c] = cells[i];
+    const next = [[0, 1, { u: v3neg(n), v, n: u }], [0, -1, { u: n, v, n: v3neg(u) }], [1, 0, { u, v: v3neg(n), n: v }], [-1, 0, { u, v: n, n: v3neg(v) }]];
+    for (const [dr, dc, face] of next) {
+      const j = cells.findIndex(q => q[0] === r + dr && q[1] === c + dc);
+      if (j >= 0 && !out[j]) { out[j] = face; todo.push(j); }
+    }
+  }
+  return out;
+}
+const AXES6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+// All 24 ways the folded cube can sit. Each is [top, left, right], each face as { i: square of the
+// net, t: quarter turns clockwise compared with how that square is printed on the net }.
+function cubeSits(faces) {
+  const out = [];
+  for (const left of AXES6) for (const right of AXES6) {
+    if (v3dot(left, right) !== 0) continue;
+    const top = v3cross(left, right);
+    // U and V are each face's "right" and "down" as cubeFacesSVG draws them
+    out.push([[top, v3neg(left), right], [left, right, v3neg(top)], [right, v3neg(left), v3neg(top)]].map(([n, U, V]) => {
+      const i = faces.findIndex(f => v3dot(f.n, n) === 1), x = v3dot(faces[i].u, U), y = v3dot(faces[i].u, V);
+      return { i, t: x === 1 ? 0 : y === 1 ? 1 : x === -1 ? 2 : 3 };
+    }));
+  }
+  return out;
+}
+// What is seen on a face: the picture, and its turn (ignoring turns that make no difference).
+const nseen = (dress, s) => ({ pic: dress[s.i].pic, t: (dress[s.i].t + s.t) % NPICS[dress[s.i].pic].turns });
+const sameFace = (a, b) => a.pic === b.pic && a.t === b.t;
+const dressKey = d => d.map(p => p.pic + p.t % NPICS[p.pic].turns).join('|');
+// Can this net (its folded sits, plus the pictures on it) make the cube with these three faces?
+const makesCube = (sits, dress, cube) => sits.some(s => s.every((f, k) => sameFace(nseen(dress, f), cube[k])));
+function dressedNetSVG(cells, dress, size = 100, mark = {}) {
+  const rows = Math.max(...cells.map(c => c[0])) + 1, cols = Math.max(...cells.map(c => c[1])) + 1, k = Math.min(size * 0.225, size * 0.92 / Math.max(rows, cols));
+  const ox = (size - cols * k) / 2, oy = (size - rows * k) / 2;
+  return cells.map(([r, c], i) => { const x = ox + c * k, y = oy + r * k;
+    return `<g transform="matrix(${k} 0 0 ${k} ${x} ${y})"><rect width="1" height="1" fill="${mark[i] || '#fff'}"/>${npicSVG(dress[i].pic, dress[i].t)}</g><rect x="${x}" y="${y}" width="${k}" height="${k}" fill="none" stroke="#111" stroke-width="1.3"/>`; }).join('');
+}
+// The cube: top, front-left and front-right faces, inside a 100 x 100 space.
+const CUBEPOS = (() => { const c = 36, h = 18, s = 40; return { top: [c, -h, c, h, 50 - c, 30], left: [c, h, 0, s, 50 - c, 30], right: [c, -h, 0, s, 50, 30 + h] }; })();
+const cubeFacesSVG = (cube, cols = ['#fff', '#fff', '#fff']) => ['top', 'left', 'right'].map((k, i) => `<g transform="matrix(${CUBEPOS[k].join(' ')})"><rect width="1" height="1" fill="${cols[i]}"/>${npicSVG(cube[i].pic, cube[i].t)}<rect width="1" height="1" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>`).join('');
+// Say in words why a net can't make the cube.
+function whyNot(sits, dress, cube) {
+  const lost = cube.find(f => !dress.some(d => d.pic === f.pic));
+  if (lost) return `the ${NPICS[lost.pic].name} is <b>back to front</b>`;
+  const at = cube.map(f => dress.findIndex(d => d.pic === f.pic));
+  const touching = (a, b) => sits.some(s => s.some(f => f.i === a) && s.some(f => f.i === b));
+  for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) if (!touching(at[a], at[b])) return `the ${NPICS[cube[a].pic].name} and the ${NPICS[cube[b].pic].name} end up on <b>opposite</b> faces`;
+  const sit = sits.find(s => s.every((f, k) => f.i === at[k]));
+  if (!sit) return 'the three faces go round the corner in the <b>wrong order</b>';
+  const bad = cube.filter((f, k) => !sameFace(nseen(dress, sit[k]), f)).map(f => NPICS[f.pic].name);
+  return `the ${bad.join(' and the ')} ${bad.length > 1 ? 'point' : 'points'} the <b>wrong way</b>`;
+}
+
+QB.nvr.push(
+  { topic: 'Reflections: detailed figures', style: 'GL / Quest', gen() {
+    const fig = randomWfig(), side = R.chance(0.5), mir = side ? WM.flipLR : WM.flipUD, right = wfigMove(fig, mir);
+    // Near misses: the right reflection with one thing wrong.
+    const near = [];
+    right.parts.forEach((p, i) => {
+      const put = q => near.push({ ...right, parts: right.parts.map((x, j) => j === i ? { ...x, ...q } : x) });
+      put({ m: fig.parts[i].m }); // this picture moved across but was not flipped
+    });
+    for (const [i, j] of [[0, 1], [0, 2], [1, 3], [2, 3]]) near.push({ ...right, parts: right.parts.map((p, k) => k === i ? { ...p, at: right.parts[j].at } : k === j ? { ...p, at: right.parts[i].at } : p) });
+    const far = [WM.id, WM.half, side ? WM.flipUD : WM.flipLR].map(m => wfigMove(fig, m));
+    // Two near misses and two "wrong move" options, all looking different.
+    const seen = new Set([wfigKey(right)]), wrong = [];
+    for (const [list, upTo] of [[near, 2], [far, 4], [near, 4]]) for (const f of R.shuffle(list)) { const k = wfigKey(f); if (wrong.length < upTo && !seen.has(k)) { seen.add(k); wrong.push(f); } }
+    if (wrong.length < 4) return null;
+    const opts = R.shuffle([right, ...wrong]);
+    const line = side ? '<line x1="112" y1="4" x2="112" y2="96" stroke="#111" stroke-dasharray="5 4" stroke-width="2"/>' : '<line x1="4" y1="112" x2="96" y2="112" stroke="#111" stroke-dasharray="5 4" stroke-width="2"/>';
+    const vis = side ? `<svg viewBox="0 0 124 100" class="fig" style="max-width:210px">${wfigSVG(fig)}${line}</svg>` : `<svg viewBox="0 0 100 124" class="fig" style="max-width:170px">${wfigSVG(fig)}${line}</svg>`;
+    const both = side ? `<svg viewBox="0 0 224 100" class="fig" style="max-width:320px;margin:8px auto">${wfigSVG(fig)}${line}<g transform="translate(124 0)">${wfigSVG(right)}</g></svg>` : `<svg viewBox="0 0 100 224" class="fig" style="max-width:150px;margin:8px auto">${wfigSVG(fig)}${line}<g transform="translate(0 124)">${wfigSVG(right)}</g></svg>`;
+    const spot = ([x, y]) => `${y < 0 ? 'top' : 'bottom'} ${x < 0 ? 'left' : 'right'}`, track = fig.parts[0];
+    return { prompt: 'Which option shows this figure <b>reflected</b> in the dashed line?', visual: vis, options: tiles(opts.map(wfigSVG)), answer: [opts.indexOf(right)], layout: 'tiles',
+      explanation: `Here are the figure and its reflection, on each side of the line:${both}In a ${side ? 'vertical' : 'horizontal'} line, everything swaps <b>${side ? 'left and right' : 'top and bottom'}</b>, and each small picture is flipped too.<br>Follow one picture at a time. The ${WPICS[track.pic].name} goes from the ${spot(track.at)} to the <b>${spot(wmPoint(mir, track.at))}</b>, and it is flipped ${side ? 'left to right' : 'upside down'}. Cross out every option where that is wrong, then check the next picture.<br>Watch out for options where a picture is in the right place but has <b>not been flipped</b>.` };
+  } },
+  { topic: 'Which net makes this cube', style: 'GL / Quest', gen() {
+    // A net shape: usually the cross, sometimes any net that folds.
+    let net = [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1], [3, 1]];
+    if (R.chance(0.35)) { net = null; for (let t = 0; t < 200 && !net; t++) { const c = randomHexomino(); if (foldNet(c)) net = c; } if (!net) return null; }
+    const sits = cubeSits(foldFaces(net));
+    // Six different pictures. Never both a picture and its back-to-front twin.
+    const pics = R.shuffle([...R.sample(['arrow', 'triangle', 'heart', 'arch'], 2), R.pick(['curl', 'curlBack']), R.pick(['flag', 'flagBack']), ...R.sample(['stripe', 'ring', 'plus', 'dot'], 2)]);
+    const right = pics.map(pic => ({ pic, t: R.int(0, 3) })), sit = R.pick(sits), cube = sit.map(s => nseen(right, s));
+    if (cube.filter(f => NPICS[f.pic].turns === 4).length < 2) return null; // the way pictures point must matter
+    const change = q => right.map((p, i) => q[i] || p), at = sit.map(s => s.i), hidden = [0, 1, 2, 3, 4, 5].filter(i => !at.includes(i)), cands = [];
+    for (const i of at) {
+      const p = right[i], { turns, flip } = NPICS[p.pic];
+      if (turns > 1) cands.push(change({ [i]: { ...p, t: (p.t + (turns === 2 ? 1 : R.int(1, 3))) % 4 } }));
+      if (flip) cands.push(change({ [i]: { ...p, pic: flip } }));
+      const j = R.pick(hidden); cands.push(change({ [i]: right[j], [j]: p }));
+    }
+    const [a, b] = R.sample(at, 2); cands.push(change({ [a]: right[b], [b]: right[a] }));
+    const seen = new Set([dressKey(right)]), wrong = [];
+    for (const c of R.shuffle(cands)) { const k = dressKey(c); if (wrong.length < 4 && !seen.has(k) && !makesCube(sits, c, cube)) { seen.add(k); wrong.push(c); } }
+    if (wrong.length < 4) return null;
+    const opts = R.shuffle([right, ...wrong]), ans = opts.indexOf(right), cols = ['#fde68a', '#a7f3d0', '#bfdbfe'];
+    const mark = {}; at.forEach((i, k) => { mark[i] = cols[k]; });
+    const key = `<svg viewBox="0 0 270 150" class="fig" style="max-width:340px;margin:8px auto"><g transform="translate(0 20) scale(1.1)">${cubeFacesSVG(cube, cols)}</g><g transform="translate(118 0)">${dressedNetSVG(net, right, 150, mark)}</g></svg>`;
+    return { prompt: 'Which of these nets could be folded to make this <b>cube</b>?<br><small>The pictures are on the outside. Check which way each one points.</small>', visual: `<svg viewBox="11 9 78 82" class="fig" style="width:160px;max-width:160px">${cubeFacesSVG(cube)}</svg>`, options: opts.map(d => box(frameBox(dressedNetSVG(net, d)), 100, 100, 'nv big')), answer: [ans], layout: 'tiles',
+      explanation: `The answer is <b>${LETTERS[ans]}</b>. The three faces you can see are in the same colours on the cube and on the net:${key}Why the others don't work:<br>${opts.map((d, i) => i === ans ? '' : `<b>${LETTERS[i]}</b>: ${whyNot(sits, d, cube)}.<br>`).join('')}<b>Tip:</b> pick two faces that touch on the cube. Look at what each picture points <b>towards</b>, then check it does the same on the net.` };
+  } }
+);
+
 /* ===== 11+ SYLLABUS TOPICS =====
    Groups every question type into the topics of the 11+ syllabus (based on the KS2 national
    curriculum that GL, Quest and CEM papers test, plus verbal and non-verbal reasoning).
@@ -3883,11 +4277,11 @@ const SYLLABUS = {
     { id: 'meaning', name: 'Word meanings', about: 'Synonyms, antonyms, analogies and odd ones out',
       types: ['Synonyms (pairs)', 'Antonyms (pairs)', 'Synonyms (advanced)', 'Antonyms (advanced)', 'Analogies', 'Odd two out', 'Words with two meanings'] },
     { id: 'building', name: 'Building words', about: 'Missing letters, hidden words, compound words and word ladders',
-      types: ['Missing three letters', 'Move a letter', 'Compound words', 'Hidden words', 'Letter connections', 'Make a word from two others', 'Word pairs (same change)', 'Word ladders', 'Word that goes in front'] },
+      types: ['Missing three letters', 'Move a letter', 'Compound words', 'Hidden words', 'Letter connections', 'Make a word from two others', 'Word pairs (same change)', 'Word ladders', 'Word that goes in front', 'Squashed words', 'Words by letter position'] },
     { id: 'codes', name: 'Codes and letter sequences', about: 'Letter codes, number codes and the alphabet',
-      types: ['Letter sequences', 'Letter codes', 'Letter codes (patterns)', 'Letter pair analogies', 'Alphabet positions', 'Alphabetical order', 'Number codes for words'] },
+      types: ['Letter sequences', 'Letter codes', 'Letter codes (patterns)', 'Letter pair analogies', 'Alphabet positions', 'Alphabetical order', 'Number codes for words', 'Matching words to codes', 'Letter pair series', 'Letter codes (longer words)'] },
     { id: 'numbers', name: 'Number puzzles', about: 'Number series, letter sums and balancing',
-      types: ['Number relationships', 'Number series', 'Letter sums', 'Balance the sum', 'Letter values'] },
+      types: ['Number relationships', 'Number series', 'Letter sums', 'Balance the sum', 'Letter values', 'Two-step number series'] },
     { id: 'logic', name: 'Logic', about: 'Ordering, dates and true-or-false statements',
       types: ['Logic: ordering', 'Logic: days and dates', 'Logic statements'] }
   ],
@@ -3905,12 +4299,12 @@ const SYLLABUS = {
     { id: 'rot3d', group: 'spatial', name: '3D rotation', about: 'The same block shape turned around', types: ['3D rotation'] },
     { id: 'blocks', group: 'spatial', name: '3D building blocks', about: 'Which blocks build the shape', types: ['3D building blocks'] },
     { id: 'views', group: 'spatial', name: '2D views of 3D shapes', about: 'What a block shape looks like from one side', types: ['2D views of 3D shapes'] },
-    { id: 'nets', group: 'spatial', name: 'Cubes and nets', about: 'Folding flat nets into cubes', types: ['Cubes and nets'] },
+    { id: 'nets', group: 'spatial', name: 'Cubes and nets', about: 'Folding flat nets into cubes', types: ['Cubes and nets', 'Which net makes this cube'] },
     { id: 'foldline', group: 'spatial', name: 'Fold along the line', about: 'Fold part of a shape over a line', types: ['Fold along the line'] },
     { id: 'punch', group: 'spatial', name: 'Fold and punch', about: 'Fold paper, punch holes, unfold', types: ['Fold and punch'] },
     { id: 'connect', group: 'spatial', name: 'Connecting shapes', about: 'Join two shapes at the marked edges', types: ['Connecting shapes'] },
     { id: 'hidden', group: 'spatial', name: 'Hidden shape', about: 'Find a shape hidden inside a figure', types: ['Hidden shape'] },
-    { id: 'spatial', group: 'spatial', name: 'Rotations and reflections', about: 'Turning and mirroring shapes', types: ['Rotating grids', 'Reflections', 'Rotation match'] },
+    { id: 'spatial', group: 'spatial', name: 'Rotations and reflections', about: 'Turning and mirroring shapes', types: ['Rotating grids', 'Reflections', 'Reflections: detailed figures', 'Rotation match'] },
     { id: 'cubes', group: 'spatial', name: 'Cubes and 3D shapes', about: 'Counting blocks, plans from above and opposite faces', types: ['How many blocks', 'Block plans', 'Opposite faces'] }
   ]
 };
